@@ -54,3 +54,11 @@ Conflicts in the current code, in the order I'll fix them:
 8. "Begin the Night" goes straight to the tutorial duel until the starter pick, map and Green Room land (M5, M6).
 Already matching, kept as is: RNG, evaluator, profiles, trait tells, dossier evidence and leaning, Liar formula, stage and art.
 
+
+## v2 build
+- Resonance uses the target's true mask. The preview shows it only once Jack knows the two letters; before that it reads "× ?" and a resonant Hand lands harder than shown.
+- Exposed cards score half their rank, rounded down, not half the whole Hand.
+- Only scoring cards count toward the rank sum: a pair scores its two cards, high card scores its top card, kickers never score.
+- Claims get no Resonance, since the cards are face down.
+- Gift cards are one-time: cast, committed or discarded, they leave play for the battle.
+- A Claim is true when the real hand is at least the declared category.
