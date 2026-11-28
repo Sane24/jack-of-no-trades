@@ -107,6 +107,7 @@ button:focus-visible,
   width: 1600px;
   height: 900px;
   overflow: hidden;
+  overflow: clip;
   transform-origin: 0 0;
   font-size: calc(16px * var(--text-scale));
 }

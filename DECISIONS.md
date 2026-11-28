@@ -15,3 +15,8 @@
 - If Jack wins a pot but nets nothing (a chop), Insight neither pays nor resets. Halving only happens when Jack loses chips at showdown.
 - A table counts as cleared whenever the score is at or over quota at the end, even if Jack busts after reaching it.
 - A wrong Provoke also rules that Vice out in the dossier.
+- Sitters damp their raise weight by 0.5 for each bet or raise already made on the street and stop raising after 4. Without this, raise wars ended about one hand in six as a preflop all-in. Now about 3%.
+- The odds gate shows "Read more to see odds" in the widget header so the widget stays short and the sitters' hats stay visible.
+- Table 1 headless check after M3 (300 seeds): reader bot clears 61%, no-reading bot 51%. Tuning toward the 90% target is M6 work.
+- Claims, Lock read and Trades are not in the M3 build; the Dossier shows Jack's current best guess and a disabled Lock button.
+- After Table 1 the end screen offers "Play Table 1 again" or the title; the map arrives in M5.

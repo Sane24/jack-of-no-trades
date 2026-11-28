@@ -28,10 +28,19 @@ src/core/          pure TypeScript game logic, seeded, no DOM
   scoring.ts       insight, payouts, quota
   run/             run state, map, rewards, save
   content/         balance.ts (every tunable number) and data tables
-src/state/         zustand store wrapping the core
+  game.ts          GameState, events, shard helpers
+  bots.ts          reader and baseline bots (tests, dev autoplay, sim)
+src/state/         zustand store wrapping the core (clone, apply, autosave)
 src/ui/            React screens and components (1600x900 stage)
+  screens/         Title, Table
+  table/           seat, HUD, read hand, action bar, dossier, overlays, dev panel, tips
+  art/             SVG cards, sitters, mirror, icons
 scripts/           sim and debug scripts (run with tsx)
 ```
+
+## In the browser
+- Backtick opens the dev panel (seed, reveal profiles, tilt, give items, autoplay).
+- Saves live in localStorage under `jnt.save`; settings under `jnt.settings`.
 
 ## Rules of the code
 

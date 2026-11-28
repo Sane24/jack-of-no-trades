@@ -72,6 +72,10 @@ export const BALANCE = {
     jackRaisesForF: 2,
     pUniformMix: 0.25,
     suspicionCallPer: 0.1,
+    // each bet or raise already made this street multiplies a sitter's raise weight by this
+    reraiseDamp: 0.5,
+    // sitters stop raising once a street has this many bets and raises
+    maxRaisesPerStreet: 4,
   },
 
   sizing: {

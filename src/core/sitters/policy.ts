@@ -26,6 +26,7 @@ export interface PolicyCtx {
   noFold?: boolean; // Sunk Cost and similar effects
   forceRaise?: boolean;
   foldMult?: number; // e.g. The Admiral vs I sitters
+  raisesThisStreet?: number;
 }
 
 const P = BALANCE.policy;
@@ -107,6 +108,7 @@ export function policy(profile: Profile, ctx: PolicyCtx): Probs {
 
   if (ctx.jackBetting && ctx.suspicion > 0) p.call *= 1 + P.suspicionCallPer * ctx.suspicion;
   if (ctx.foldMult && ctx.facingBet) p.fold *= ctx.foldMult;
+  if (ctx.raisesThisStreet) p.raise *= P.reraiseDamp ** ctx.raisesThisStreet;
 
   p = normalize(p, ctx.facingBet);
 

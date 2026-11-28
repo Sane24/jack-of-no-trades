@@ -491,10 +491,14 @@ function ctxFor(g: GameState, s: SitterState): CtxBase {
   const owe = Math.max(0, h.currentBet - seat.bet);
   const lg = legal(h, s.seat);
   const potNow = pot(h);
+  const raises = h.actions.filter(
+    (a) => a.street === h.street && (a.kind === 'bet' || a.kind === 'raise'),
+  ).length;
   return {
     facingBet: owe > 0,
     potOdds: lg.toCall / Math.max(1, potNow + lg.toCall),
-    canRaise: lg.canRaise,
+    canRaise: lg.canRaise && raises < BALANCE.policy.maxRaisesPerStreet,
+    raisesThisStreet: raises,
     rapport: s.rapport,
     jackRaises: t.jackRaises,
     jackBetting: h.lastAggressor === JACK_SEAT && owe > 0,

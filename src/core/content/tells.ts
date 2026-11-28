@@ -78,3 +78,17 @@ export const TILT_LINES: readonly string[] = [
   'is betting like there is no tomorrow',
   'just wants it to be over',
 ];
+
+// what sets each Vice off, and what it does once tilted (dossier copy)
+export const VICE_TRIGGERS: readonly string[] = [
+  '',
+  'Tilts when anyone at the table is called a liar. Then raises you hard.',
+  'Tilts when you beat them at showdown. Then calls nearly everything.',
+  'Tilts when they lose a showdown. Then bluff-raises to save face.',
+  'Tilts when someone else wins a big pot. Then raises to catch up.',
+  'Tilts once a third of their stack is in. Then never folds.',
+  'Tilts facing a pot-sized bet or a shove. Then folds to almost anything.',
+  'Tilts after folding preflop twice in a row. Then calls to see cards.',
+  'Tilts when re-raised. Then raises big, sometimes all-in.',
+  'Tilts facing a raise three times the bet. Then just calls, never raises.',
+];
