@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Table: core gameplay</title>
+</head>
+<body>
+<main>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Cormorant+SC:wght@500;600;700&amp;family=Courier+Prime:ital,wght@0,400;0,700;1,400&amp;display=swap">
+<style>
+body{margin:0;background:#060405}
+a{color:#C9A24E}a:hover{color:#EBD493}
+@keyframes tb-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes tb-dash{to{stroke-dashoffset:-24}}
+</style>
+
+<div style="position: relative; width: 1600px; height: 900px; overflow: hidden; background: radial-gradient(ellipse 80% 70% at 50% 62%, #22161a 0%, #0f0b0c 58%, #060405 100%); font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; color: #EDE3CC">
+
+<div aria-hidden="true" style="position: absolute; left: 250px; top: 180px; width: 1100px; height: 700px; border-radius: 50%; background: radial-gradient(ellipse, rgba(242,182,90,0.14) 0%, rgba(242,182,90,0) 65%)"></div>
+
+<svg role="img" aria-label="Mrs. Penhallow, a veiled widow in a porcelain mask, knitting" width="200" height="180" viewBox="0 0 200 180" style="position: absolute; left: 250px; top: 178px">
+<path d="M10 180 C 18 128, 58 110, 100 110 C 142 110, 182 128, 190 180 Z" fill="#0b0809"/>
+<path d="M38 150 Q100 172 162 150" fill="none" stroke="#3a2a2e" stroke-width="2" stroke-dasharray="2 4"/>
+<rect x="88" y="90" width="24" height="26" fill="#0b0809"/>
+<ellipse cx="100" cy="70" rx="28" ry="34" fill="#0b0809"/>
+<path d="M76 62 C 80 53, 96 53, 100 59 C 104 53, 120 53, 124 62 C 122 73, 110 77, 100 71 C 90 77, 78 73, 76 62 Z" fill="#E9E1CF"/>
+<path d="M83 63 Q89 60 95 63" fill="none" stroke="#0b0809" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M105 63 Q111 60 117 63" fill="none" stroke="#0b0809" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M44 46 C 54 82, 70 102, 100 106 C 130 102, 146 82, 156 46 Z" fill="#1f181b" fill-opacity="0.45"/>
+<path d="M50 52 C 60 80, 74 98, 100 102 C 126 98, 140 80, 150 52" fill="none" stroke="#A4A7AE" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="1 3"/>
+<path d="M70 46 C 70 20, 130 20, 130 46 Z" fill="#0b0809"/>
+<ellipse cx="100" cy="46" rx="62" ry="11" fill="#0b0809"/>
+<path d="M70 41 H130" stroke="#3b0d14" stroke-width="5"/>
+<circle cx="124" cy="34" r="6" fill="#6a1a24"/>
+<path d="M129 72 C 128 90, 119 101, 104 105" fill="none" stroke="#C9A24E" stroke-opacity="0.5" stroke-width="1.5"/>
+<path d="M150 118 C 170 126, 182 148, 187 176" fill="none" stroke="#C9A24E" stroke-opacity="0.35" stroke-width="1.5"/>
+<path d="M58 178 L92 146 M68 180 L98 152" stroke="#A4A7AE" stroke-width="1.5"/>
+<circle cx="110" cy="166" r="12" fill="#6a1a24"/>
+<path d="M100 162 Q110 156 120 164 M99 168 Q110 162 121 170" fill="none" stroke="#3b0d14" stroke-width="1.2"/>
+</svg>
+
+<svg role="img" aria-label="Dr. Ashgrove, top hat, monocle and a blank porcelain face" width="200" height="180" viewBox="0 0 200 180" style="position: absolute; left: 700px; top: 96px">
+<path d="M18 180 C 24 132, 60 116, 100 116 C 140 116, 176 132, 182 180 Z" fill="#0b0809"/>
+<path d="M60 124 L84 180 M140 124 L116 180" stroke="#1d1618" stroke-width="2"/>
+<rect x="88" y="94" width="24" height="26" fill="#0b0809"/>
+<path d="M80 112 L100 134 L120 112 L116 100 L84 100 Z" fill="#E7DFCC"/>
+<path d="M94 116 L100 132 L106 116 Z" fill="#3b0d14"/>
+<ellipse cx="100" cy="72" rx="25" ry="31" fill="#0b0809"/>
+<path d="M78 64 C 78 46, 122 46, 122 64 C 122 88, 112 102, 100 102 C 88 102, 78 88, 78 64 Z" fill="#E9E1CF"/>
+<path d="M86 69 H95 M105 69 H114" stroke="#0b0809" stroke-width="3" stroke-linecap="round"/>
+<path d="M95 90 H105" stroke="#8E9198" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="109.5" cy="69" r="8" fill="none" stroke="#C9A24E" stroke-width="2"/>
+<path d="M117 72 C 128 90, 126 110, 121 126" fill="none" stroke="#C9A24E" stroke-width="1"/>
+<rect x="76" y="8" width="48" height="40" rx="3" fill="#0b0809"/>
+<rect x="76" y="37" width="48" height="6" fill="#2a2124"/>
+<ellipse cx="100" cy="48" rx="44" ry="7" fill="#0b0809"/>
+<path d="M77 10 V46" stroke="#C9A24E" stroke-opacity="0.45" stroke-width="1.5"/>
+<path d="M30 140 C 36 128, 50 122, 62 120" fill="none" stroke="#C9A24E" stroke-opacity="0.3" stroke-width="1.5"/>
+</svg>
+
+<svg role="img" aria-label="Corporal Vane, peaked cap, epaulettes, half mask and a lit cigar" width="200" height="180" viewBox="0 0 200 180" style="position: absolute; left: 1150px; top: 178px">
+<path d="M4 180 C 10 124, 56 108, 100 108 C 144 108, 190 124, 196 180 Z" fill="#0b0809"/>
+<path d="M28 124 H70 V131 H28 Z" fill="#C9A24E" fill-opacity="0.85"/>
+<path d="M32 131 V140 M38 131 V141 M44 131 V142 M50 131 V142 M56 131 V141 M62 131 V140 M68 131 V139" stroke="#C9A24E" stroke-opacity="0.8" stroke-width="1.5"/>
+<path d="M130 124 H172 V131 H130 Z" fill="#C9A24E" fill-opacity="0.85"/>
+<path d="M132 131 V139 M138 131 V140 M144 131 V141 M150 131 V142 M156 131 V142 M162 131 V141 M168 131 V140" stroke="#C9A24E" stroke-opacity="0.8" stroke-width="1.5"/>
+<circle cx="100" cy="140" r="3" fill="#C9A24E"/>
+<circle cx="100" cy="156" r="3" fill="#C9A24E"/>
+<circle cx="100" cy="172" r="3" fill="#C9A24E"/>
+<rect x="86" y="92" width="28" height="22" fill="#0b0809"/>
+<ellipse cx="100" cy="70" rx="29" ry="33" fill="#0b0809"/>
+<path d="M72 58 H128 L124 76 C 112 81, 106 75, 100 73 C 94 75, 88 81, 76 76 Z" fill="#E9E1CF"/>
+<ellipse cx="88" cy="65" rx="6" ry="3.5" fill="#0b0809"/>
+<ellipse cx="112" cy="65" rx="6" ry="3.5" fill="#0b0809"/>
+<circle cx="113.5" cy="64" r="1.2" fill="#63D2BE"/>
+<path d="M82 87 C 89 82, 95 84, 100 86 C 105 84, 111 82, 118 87 C 111 91, 105 89, 100 89 C 95 89, 89 91, 82 87 Z" fill="#2a2124"/>
+<path d="M112 92 L138 98" stroke="#5a3a22" stroke-width="5" stroke-linecap="round"/>
+<circle cx="139" cy="98.5" r="2.6" fill="#E0533F"/>
+<path d="M141 94 C 148 82, 136 72, 145 58 C 150 50, 144 44, 150 36" fill="none" stroke="#A4A7AE" stroke-opacity="0.45" stroke-width="1.5"/>
+<path d="M70 44 L74 14 H126 L130 44 Z" fill="#0b0809"/>
+<path d="M64 44 H136 L126 53 H74 Z" fill="#161112"/>
+<circle cx="100" cy="27" r="5" fill="#C9A24E"/>
+<path d="M126 16 L129 44" stroke="#C9A24E" stroke-opacity="0.45" stroke-width="1.5"/>
+<path d="M172 134 C 184 146, 190 160, 193 178" fill="none" stroke="#C9A24E" stroke-opacity="0.3" stroke-width="1.5"/>
+</svg>
+
+<div aria-hidden="true" style="position: absolute; left: 110px; top: 250px; width: 1380px; height: 600px; box-sizing: border-box; border-radius: 50%; background: radial-gradient(ellipse 70% 70% at 50% 42%, #1c5e49 0%, #12402f 48%, #0a241a 100%); box-shadow: 0 0 0 12px #35260f, 0 0 0 14px #C9A24E, 0 0 0 17px #22180a, 0 40px 90px rgba(0,0,0,0.85), inset 0 10px 40px rgba(0,0,0,0.5)"></div>
+<div aria-hidden="true" style="position: absolute; left: 196px; top: 300px; width: 1208px; height: 500px; box-sizing: border-box; border-radius: 50%; border: 1px dashed rgba(201,162,78,0.35)"></div>
+<svg aria-hidden="true" width="420" height="240" viewBox="0 0 420 240" style="position: absolute; left: 590px; top: 420px; opacity: 0.09" fill="none" stroke="#EBD493" stroke-width="2">
+<path d="M210 6 L414 120 L210 234 L6 120 Z"/>
+<path d="M110 120 C 150 66, 270 66, 310 120 C 270 174, 150 174, 110 120 Z"/>
+<circle cx="210" cy="120" r="24"/>
+<circle cx="210" cy="120" r="8" fill="#EBD493"/>
+</svg>
+
+<div style="position: absolute; left: 236px; top: 384px; width: 228px; height: 76px; box-sizing: border-box; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: linear-gradient(180deg, #EFE4CA, #DCCBA6); border: 1px solid #8A6A20; border-radius: 6px; box-shadow: 0 8px 16px rgba(0,0,0,0.45); color: #1E1714">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 19px; font-weight: 700; line-height: 1">Mrs. Penhallow</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1px dashed #5A564F; font-family: 'Courier Prime', monospace; font-size: 13px; font-weight: 700; color: #5A564F">?</span>
+</div>
+<div style="display: flex; align-items: center; gap: 5px; font-family: 'Courier Prime', monospace; font-size: 16px; font-weight: 700">
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; background: #1E1714; border: 1px solid #C9A24E; border-radius: 3px; color: #EBD493">I</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; box-sizing: border-box; border: 1px dashed #5A564F; border-radius: 3px; color: #5A564F">?</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; background: #1E1714; border: 1px solid #C9A24E; border-radius: 3px; color: #EBD493">F</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; box-sizing: border-box; border: 1px dashed #5A564F; border-radius: 3px; color: #5A564F">?</span>
+<span style="margin-left: 6px; font-size: 11px; font-weight: 400; letter-spacing: 0.08em; color: #4A4640">READ 2/4</span>
+</div>
+</div>
+
+<div style="position: absolute; left: 686px; top: 290px; width: 228px; height: 76px; box-sizing: border-box; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: linear-gradient(180deg, #EFE4CA, #DCCBA6); border: 1px solid #8A6A20; border-radius: 6px; box-shadow: 0 8px 16px rgba(0,0,0,0.45); color: #1E1714">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 19px; font-weight: 700; line-height: 1">Dr. Ashgrove</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1px dashed #5A564F; font-family: 'Courier Prime', monospace; font-size: 13px; font-weight: 700; color: #5A564F">?</span>
+</div>
+<div style="display: flex; align-items: center; gap: 5px; font-family: 'Courier Prime', monospace; font-size: 16px; font-weight: 700">
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; box-sizing: border-box; border: 1px dashed #5A564F; border-radius: 3px; color: #5A564F">?</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; background: #1E1714; border: 1px solid #C9A24E; border-radius: 3px; color: #EBD493">N</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; box-sizing: border-box; border: 1px dashed #5A564F; border-radius: 3px; color: #5A564F">?</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; background: #1E1714; border: 1px solid #C9A24E; border-radius: 3px; color: #EBD493">J</span>
+<span style="margin-left: 6px; font-size: 11px; font-weight: 400; letter-spacing: 0.08em; color: #4A4640">READ 2/4</span>
+</div>
+</div>
+
+<div style="position: absolute; left: 1136px; top: 384px; width: 228px; height: 76px; box-sizing: border-box; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: linear-gradient(180deg, #EFE4CA, #DCCBA6); border: 1px solid #8A6A20; border-radius: 6px; box-shadow: 0 8px 16px rgba(0,0,0,0.45); color: #1E1714">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 19px; font-weight: 700; line-height: 1">Corporal Vane</span>
+<span title="Vice VIII: Excess" style="display: flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 4px; box-sizing: border-box; border-radius: 13px; background: #3B0D14; border: 1px solid #C9A24E; font-family: 'Cormorant SC', Georgia, serif; font-size: 13px; font-weight: 700; color: #EBD493">VIII</span>
+</div>
+<div style="display: flex; align-items: center; gap: 5px; font-family: 'Courier Prime', monospace; font-size: 16px; font-weight: 700">
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; background: #1E1714; border: 1px solid #C9A24E; border-radius: 3px; color: #EBD493">E</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; background: #1E1714; border: 1px solid #C9A24E; border-radius: 3px; color: #EBD493">S</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; background: #1E1714; border: 1px solid #C9A24E; border-radius: 3px; color: #EBD493">T</span>
+<span style="display: flex; align-items: center; justify-content: center; width: 24px; height: 28px; box-sizing: border-box; border: 1px dashed #5A564F; border-radius: 3px; color: #5A564F">?</span>
+<span style="margin-left: 6px; font-size: 11px; font-weight: 400; letter-spacing: 0.08em; color: #4A4640">READ 3/4</span>
+</div>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 476px; top: 470px; width: 30px; height: 30px; border-radius: 50%; background: #EDE3CC; border: 2px solid #8A6A20; display: flex; align-items: center; justify-content: center; font-family: 'Cormorant SC', Georgia, serif; font-size: 17px; font-weight: 700; color: #1E1714; box-shadow: 0 4px 8px rgba(0,0,0,0.5)">D</div>
+
+<svg aria-hidden="true" width="130" height="56" viewBox="0 0 130 56" style="position: absolute; left: 735px; top: 382px">
+<ellipse cx="34" cy="46" rx="26" ry="7" fill="#071812"/>
+<rect x="8" y="24" width="52" height="22" fill="#6A1A24"/>
+<path d="M8 31 H60 M8 38 H60" stroke="#3b0d14" stroke-width="1.5"/>
+<ellipse cx="34" cy="24" rx="26" ry="7" fill="#8E2A35"/>
+<ellipse cx="34" cy="24" rx="19" ry="4.5" fill="none" stroke="#EDE3CC" stroke-width="1.2" stroke-dasharray="3 4"/>
+<ellipse cx="90" cy="48" rx="26" ry="7" fill="#071812"/>
+<rect x="64" y="16" width="52" height="32" fill="#9a7a2e"/>
+<path d="M64 24 H116 M64 32 H116 M64 40 H116" stroke="#5a4418" stroke-width="1.5"/>
+<ellipse cx="90" cy="16" rx="26" ry="7" fill="#C9A24E"/>
+<ellipse cx="90" cy="16" rx="19" ry="4.5" fill="none" stroke="#2A0A10" stroke-width="1.2" stroke-dasharray="3 4"/>
+</svg>
+<div style="position: absolute; left: 700px; top: 440px; width: 200px; text-align: center; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 15px; font-weight: 700; letter-spacing: 0.18em; color: #EBD493">POT 340</div>
+
+<svg role="img" aria-label="Seven of Coins" width="76" height="108" viewBox="0 0 76 108" style="position: absolute; left: 586px; top: 470px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.55))">
+<rect x="0.5" y="0.5" width="75" height="107" rx="7" fill="#EFE4CA" stroke="#8A6A20"/>
+<rect x="4" y="4" width="68" height="100" rx="5" fill="none" stroke="#8A6A20" stroke-width="0.6"/>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#7A1E2A">7</text>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#7A1E2A" transform="rotate(180 38 54)">7</text>
+<g transform="translate(18.8 34.8) scale(1.6)" fill="none" stroke="#7A1E2A" stroke-width="1.2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.5 L13.6 10.4 L17.8 10.6 L14.5 13.2 L15.7 17.2 L12 14.9 L8.3 17.2 L9.5 13.2 L6.2 10.6 L10.4 10.4 Z"/></g>
+</svg>
+<svg role="img" aria-label="Jack of Wands" width="76" height="108" viewBox="0 0 76 108" style="position: absolute; left: 674px; top: 470px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.55))">
+<rect x="0.5" y="0.5" width="75" height="107" rx="7" fill="#EFE4CA" stroke="#C9A24E" stroke-width="2"/>
+<rect x="4" y="4" width="68" height="100" rx="5" fill="none" stroke="#8A6A20" stroke-width="0.6"/>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#1E1714">J</text>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#1E1714" transform="rotate(180 38 54)">J</text>
+<g transform="translate(18.8 34.8) scale(1.6)" fill="none" stroke="#1E1714" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21 L18 4"/><circle cx="18.6" cy="3.4" r="1.6"/><path d="M14.5 9 C 16.5 8, 18.5 8.6, 19.5 10.2 C 17.5 10.6, 15.8 10.2, 14.5 9 Z"/><path d="M9.6 15.2 C 7.6 15.6, 5.8 14.8, 5 13.2 C 7 12.8, 8.6 13.6, 9.6 15.2 Z"/></g>
+</svg>
+<svg role="img" aria-label="Queen of Swords" width="76" height="108" viewBox="0 0 76 108" style="position: absolute; left: 762px; top: 470px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.55))">
+<rect x="0.5" y="0.5" width="75" height="107" rx="7" fill="#EFE4CA" stroke="#8A6A20"/>
+<rect x="4" y="4" width="68" height="100" rx="5" fill="none" stroke="#8A6A20" stroke-width="0.6"/>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#1E1714">Q</text>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#1E1714" transform="rotate(180 38 54)">Q</text>
+<g transform="translate(18.8 34.8) scale(1.6)" fill="none" stroke="#1E1714" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 L14 14 L12 16 L10 14 Z"/><path d="M7 15.5 H17"/><path d="M12 16 V20.5"/><circle cx="12" cy="21.8" r="1.3"/></g>
+</svg>
+<svg role="img" aria-label="Two of Cups" width="76" height="108" viewBox="0 0 76 108" style="position: absolute; left: 850px; top: 470px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.55))">
+<rect x="0.5" y="0.5" width="75" height="107" rx="7" fill="#EFE4CA" stroke="#8A6A20"/>
+<rect x="4" y="4" width="68" height="100" rx="5" fill="none" stroke="#8A6A20" stroke-width="0.6"/>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#7A1E2A">2</text>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#7A1E2A" transform="rotate(180 38 54)">2</text>
+<g transform="translate(18.8 34.8) scale(1.6)" fill="none" stroke="#7A1E2A" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 4 H18 C 18 9.5, 15.5 12, 12 12.5 C 8.5 12, 6 9.5, 6 4 Z"/><path d="M12 12.5 V18"/><path d="M8.5 20.5 H15.5 L14.5 18 H9.5 Z"/></g>
+</svg>
+<svg role="img" aria-label="The river, still face down" width="76" height="108" viewBox="0 0 76 108" style="position: absolute; left: 938px; top: 470px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.55))">
+<defs><pattern id="tb-lat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 H8" stroke="#5a1520" stroke-width="1.2"/></pattern></defs>
+<rect x="0.5" y="0.5" width="75" height="107" rx="7" fill="#3B0D14" stroke="#C9A24E"/>
+<rect x="5" y="5" width="66" height="98" rx="4" fill="url(#tb-lat)" stroke="#C9A24E" stroke-width="0.8"/>
+<path d="M38 16 L64 54 L38 92 L12 54 Z" fill="#3B0D14" stroke="#C9A24E" stroke-width="0.8" stroke-opacity="0.7"/>
+<path d="M24 54 C 30 45, 46 45, 52 54 C 46 63, 30 63, 24 54 Z" fill="none" stroke="#C9A24E" stroke-width="1.2"/>
+<circle cx="38" cy="54" r="4" fill="#C9A24E"/>
+</svg>
+
+<div style="position: absolute; left: 600px; top: 596px; width: 400px; text-align: center; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #EBD493">YOUR HAND · THREE JACKS</div>
+<svg role="img" aria-label="Your card: Jack of Swords" width="100" height="142" viewBox="0 0 76 108" style="position: absolute; left: 692px; top: 628px; transform: rotate(-7deg); filter: drop-shadow(0 10px 16px rgba(0,0,0,0.6)) drop-shadow(0 0 10px rgba(201,162,78,0.35))">
+<rect x="0.5" y="0.5" width="75" height="107" rx="7" fill="#EFE4CA" stroke="#C9A24E" stroke-width="2"/>
+<rect x="4" y="4" width="68" height="100" rx="5" fill="none" stroke="#8A6A20" stroke-width="0.6"/>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#1E1714">J</text>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#1E1714" transform="rotate(180 38 54)">J</text>
+<g transform="translate(18.8 34.8) scale(1.6)" fill="none" stroke="#1E1714" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 L14 14 L12 16 L10 14 Z"/><path d="M7 15.5 H17"/><path d="M12 16 V20.5"/><circle cx="12" cy="21.8" r="1.3"/></g>
+</svg>
+<svg role="img" aria-label="Your card: Jack of Cups" width="100" height="142" viewBox="0 0 76 108" style="position: absolute; left: 808px; top: 628px; transform: rotate(6deg); filter: drop-shadow(0 10px 16px rgba(0,0,0,0.6)) drop-shadow(0 0 10px rgba(201,162,78,0.35))">
+<rect x="0.5" y="0.5" width="75" height="107" rx="7" fill="#EFE4CA" stroke="#C9A24E" stroke-width="2"/>
+<rect x="4" y="4" width="68" height="100" rx="5" fill="none" stroke="#8A6A20" stroke-width="0.6"/>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#7A1E2A">J</text>
+<text x="9" y="26" font-family="Cormorant SC, Georgia, serif" font-weight="700" font-size="22" fill="#7A1E2A" transform="rotate(180 38 54)">J</text>
+<g transform="translate(18.8 34.8) scale(1.6)" fill="none" stroke="#7A1E2A" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 4 H18 C 18 9.5, 15.5 12, 12 12.5 C 8.5 12, 6 9.5, 6 4 Z"/><path d="M12 12.5 V18"/><path d="M8.5 20.5 H15.5 L14.5 18 H9.5 Z"/></g>
+</svg>
+
+<svg aria-hidden="true" width="1600" height="900" viewBox="0 0 1600 900" style="position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible">
+<defs><marker id="tb-aim" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3" overflow="visible"><path d="M0 0 L6 3 L0 6 Z" fill="#63D2BE"/></marker></defs>
+<path d="M1236 640 C 1200 520, 1060 380, 914 346" fill="none" stroke="#63D2BE" stroke-width="2.5" stroke-dasharray="8 8" marker-end="url(#tb-aim)" style="animation: tb-dash 1s linear infinite"/>
+</svg>
+
+<div style="position: absolute; left: 236px; top: 110px; width: 228px; box-sizing: border-box; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; background: rgba(14,11,12,0.9); border: 1px solid #3a2d1c; border-radius: 8px">
+<div style="display: flex; justify-content: space-between; font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.14em; color: #A4A7AE"><span>YOUR CALL</span><span>TURN</span></div>
+<div style="display: flex; gap: 6px; font-family: 'Courier Prime', monospace">
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 3px 0; border: 1px solid #63D2BE; border-radius: 5px; color: #63D2BE"><span style="font-size: 10px; letter-spacing: 0.12em">FOLD</span><span style="font-size: 15px; font-weight: 700">58%</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 3px 0; border: 1px solid #3a2d1c; border-radius: 5px; color: #A4A7AE"><span style="font-size: 10px; letter-spacing: 0.12em">CALL</span><span style="font-size: 15px; font-weight: 700">34%</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 3px 0; border: 1px solid #3a2d1c; border-radius: 5px; color: #A4A7AE"><span style="font-size: 10px; letter-spacing: 0.12em">RAISE</span><span style="font-size: 15px; font-weight: 700">8%</span></span>
+</div>
+</div>
+
+<div style="position: absolute; left: 686px; top: 30px; width: 228px; box-sizing: border-box; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; background: rgba(14,11,12,0.9); border: 1px solid #3a2d1c; border-radius: 8px">
+<div style="display: flex; justify-content: space-between; font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.14em; color: #A4A7AE"><span>YOUR CALL</span><span style="color: #63D2BE">TO ACT</span></div>
+<div style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px; border: 1px dashed #5A564F; border-radius: 5px">
+<svg aria-hidden="true" width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="#A4A7AE" stroke-width="1.5"><rect x="1.5" y="7" width="11" height="8" rx="1.5"/><path d="M4 7 V4.5 C 4 1.5, 10 1.5, 10 4.5 V7"/></svg>
+<span style="font-size: 15px; font-style: italic; color: #BDB6A6">Read one more trait to call him</span>
+</div>
+</div>
+
+<div style="position: absolute; left: 1136px; top: 110px; width: 228px; box-sizing: border-box; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; background: rgba(14,11,12,0.9); border: 1px solid #3a2d1c; border-radius: 8px">
+<div style="display: flex; justify-content: space-between; font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.14em; color: #A4A7AE"><span>YOUR CALL</span><span>TURN</span></div>
+<div style="display: flex; gap: 6px; font-family: 'Courier Prime', monospace">
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 3px 0; border: 1px solid #3a2d1c; border-radius: 5px; color: #A4A7AE"><span style="font-size: 10px; letter-spacing: 0.12em">FOLD</span><span style="font-size: 15px; font-weight: 700">7%</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 3px 0; border: 1px solid #3a2d1c; border-radius: 5px; color: #A4A7AE"><span style="font-size: 10px; letter-spacing: 0.12em">CALL</span><span style="font-size: 15px; font-weight: 700">21%</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 3px 0; border: 1px solid #63D2BE; border-radius: 5px; color: #63D2BE"><span style="font-size: 10px; letter-spacing: 0.12em">RAISE</span><span style="font-size: 15px; font-weight: 700">72%</span></span>
+</div>
+</div>
+
+<div style="position: absolute; left: 36px; top: 196px; width: 196px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #63D2BE">TELL</span>
+<span style="font-size: 19px; font-style: italic; line-height: 1.2; color: #EDE3CC">"Oh dear. I suppose I'll stay in."</span>
+<span style="font-size: 15px; line-height: 1.2; color: #A4A7AE">apologizes before betting, reads as Feeling</span>
+</div>
+<div style="position: absolute; left: 920px; top: 118px; width: 200px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #63D2BE">TELL</span>
+<span style="font-size: 19px; font-style: italic; line-height: 1.2; color: #EDE3CC">counts his outs under his breath</span>
+<span style="font-size: 15px; line-height: 1.2; color: #A4A7AE">reads as Thinking, unconfirmed</span>
+</div>
+<div style="position: absolute; left: 1382px; top: 196px; width: 190px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #63D2BE">TELL</span>
+<span style="font-size: 19px; font-style: italic; line-height: 1.2; color: #EDE3CC">drums two fingers on his chips</span>
+<span style="font-size: 15px; line-height: 1.2; color: #A4A7AE">does this when strong</span>
+</div>
+
+<div style="position: absolute; left: 28px; top: 20px; width: 452px; height: 84px; box-sizing: border-box; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; background: rgba(18,14,15,0.94); border: 1px solid #3a2d1c; border-radius: 10px">
+<div style="display: flex; justify-content: space-between; font-family: 'Courier Prime', monospace; font-size: 12px; letter-spacing: 0.14em; color: #A4A7AE"><span>NIGHT II · TABLE 3 · HAND 4/6</span><span>QUOTA 2,400</span></div>
+<div style="display: flex; align-items: center; gap: 8px; font-family: 'Courier Prime', monospace; font-weight: 700">
+<span style="display: flex; align-items: baseline; gap: 6px; padding: 2px 10px; background: #C9A24E; border-radius: 6px; color: #1a1210"><span style="font-size: 10px; letter-spacing: 0.14em">STAKES</span><span style="font-size: 24px">340</span></span>
+<span style="font-size: 20px; color: #EDE3CC">×</span>
+<span style="display: flex; align-items: baseline; gap: 6px; padding: 2px 10px; background: #63D2BE; border-radius: 6px; color: #0b1715"><span style="font-size: 10px; letter-spacing: 0.14em">INSIGHT</span><span style="font-size: 24px">4</span></span>
+<span style="margin-left: 4px; font-size: 24px; color: #EDE3CC">= 1,360</span>
+</div>
+<div style="height: 4px; background: #2a2124; border-radius: 2px"><div style="width: 57%; height: 4px; background: #C9A24E; border-radius: 2px"></div></div>
+</div>
+
+<div style="position: absolute; left: 1246px; top: 20px; width: 326px; display: flex; justify-content: flex-end; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #A4A7AE">TRADES WORN</span>
+<div style="display: flex; gap: 8px">
+<div style="width: 58px; height: 74px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0 0 5px; background: #1a1516; border: 1px solid #C9A24E; border-radius: 5px; overflow: hidden"><span style="display: block; width: 100%; height: 6px; background: #D98A4A"></span><svg role="img" aria-label="Mask" width="32" height="24" viewBox="0 0 32 24"><path d="M2 6 C 2 2, 14 2, 16 6 C 18 2, 30 2, 30 6 C 30 14, 22 20, 16 16 C 10 20, 2 14, 2 6 Z" fill="#E9E1CF"/><ellipse cx="9.5" cy="9" rx="3.2" ry="1.8" fill="#1a1516"/><ellipse cx="22.5" cy="9" rx="3.2" ry="1.8" fill="#1a1516"/></svg><span style="font-family: 'Courier Prime', monospace; font-size: 11px; font-weight: 700; color: #EDE3CC">ISTP</span></div>
+<div style="width: 58px; height: 74px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0 0 5px; background: #1a1516; border: 1px solid #C9A24E; border-radius: 5px; overflow: hidden"><span style="display: block; width: 100%; height: 6px; background: #C97B84"></span><svg role="img" aria-label="Mask" width="32" height="24" viewBox="0 0 32 24"><path d="M2 6 C 2 2, 14 2, 16 6 C 18 2, 30 2, 30 6 C 30 14, 22 20, 16 16 C 10 20, 2 14, 2 6 Z" fill="#E9E1CF"/><ellipse cx="9.5" cy="9" rx="3.2" ry="1.8" fill="#1a1516"/><ellipse cx="22.5" cy="9" rx="3.2" ry="1.8" fill="#1a1516"/></svg><span style="font-family: 'Courier Prime', monospace; font-size: 11px; font-weight: 700; color: #EDE3CC">ENFP</span></div>
+<div style="width: 58px; height: 74px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0 0 5px; background: #1a1516; border: 1px solid #C9A24E; border-radius: 5px; overflow: hidden"><span style="display: block; width: 100%; height: 6px; background: #C9A24E"></span><svg role="img" aria-label="Mask" width="32" height="24" viewBox="0 0 32 24"><path d="M2 6 C 2 2, 14 2, 16 6 C 18 2, 30 2, 30 6 C 30 14, 22 20, 16 16 C 10 20, 2 14, 2 6 Z" fill="#E9E1CF"/><ellipse cx="9.5" cy="9" rx="3.2" ry="1.8" fill="#1a1516"/><ellipse cx="22.5" cy="9" rx="3.2" ry="1.8" fill="#1a1516"/></svg><span style="font-family: 'Courier Prime', monospace; font-size: 11px; font-weight: 700; color: #EDE3CC">ISTJ</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #A4A7AE">ARCANA</span>
+<div style="display: flex; gap: 8px">
+<img src="assets/tarot/m18.jpg" alt="Arcana held: The Moon, 1909 tarot" style="display: block; width: 44px; height: 74px; object-fit: cover; border: 1px solid #C9A24E; border-radius: 4px">
+<img src="assets/tarot/m10.jpg" alt="Arcana held: Wheel of Fortune, 1909 tarot" style="display: block; width: 44px; height: 74px; object-fit: cover; border: 1px solid #C9A24E; border-radius: 4px">
+</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 32px; top: 652px; width: 214px; height: 218px; box-sizing: border-box; padding: 12px; display: flex; gap: 12px; align-items: flex-end; background: rgba(14,11,12,0.88); border: 1px solid #3a2d1c; border-radius: 12px">
+<svg role="img" aria-label="Your mirror: 4 of 6 shards intact" width="96" height="170" viewBox="0 0 120 170" style="flex: none">
+<defs><linearGradient id="tb-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8EBEF"/><stop offset="1" stop-color="#7d838c"/></linearGradient></defs>
+<rect x="53" y="118" width="14" height="44" rx="4" fill="#9a7a2e"/>
+<circle cx="60" cy="163" r="6" fill="#C9A24E"/>
+<path d="M60 62 L60 4 A46 58 0 0 1 99.8 33 Z" fill="url(#tb-glass)"/>
+<path d="M60 62 L99.8 33 A46 58 0 0 1 99.8 91 Z" fill="url(#tb-glass)"/>
+<path d="M60 62 L99.8 91 A46 58 0 0 1 60 120 Z" fill="#1a1314"/>
+<path d="M60 62 L60 120 A46 58 0 0 1 20.2 91 Z" fill="url(#tb-glass)"/>
+<path d="M60 62 L20.2 91 A46 58 0 0 1 20.2 33 Z" fill="#1a1314"/>
+<path d="M60 62 L20.2 33 A46 58 0 0 1 60 4 Z" fill="url(#tb-glass)"/>
+<path d="M60 62 L60 4 M60 62 L99.8 33 M60 62 L99.8 91 M60 62 L60 120 M60 62 L20.2 91 M60 62 L20.2 33" stroke="#2A2124" stroke-width="1.2"/>
+<path d="M70 80 L78 92 L74 100 L84 110" fill="none" stroke="#E0533F" stroke-width="1.5"/>
+<path d="M44 70 L34 76 L38 84 L26 88" fill="none" stroke="#E0533F" stroke-width="1.5"/>
+<ellipse cx="60" cy="62" rx="46" ry="58" fill="none" stroke="#C9A24E" stroke-width="4"/>
+</svg>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px">
+<div style="display: flex; flex-direction: column"><span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #A4A7AE">MIRROR</span><span style="font-family: 'Courier Prime', monospace; font-size: 26px; font-weight: 700; color: #EDE3CC">4/6</span></div>
+<div style="display: flex; flex-direction: column"><span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #A4A7AE">STACK</span><span style="font-family: 'Courier Prime', monospace; font-size: 20px; font-weight: 700; color: #EBD493">1,180</span></div>
+</div>
+</div>
+
+<div style="position: absolute; left: 1180px; top: 604px; display: flex; align-items: center; gap: 8px">
+<span style="font-family: 'Courier Prime', monospace; font-size: 11px; letter-spacing: 0.2em; color: #A4A7AE">NERVE</span>
+<svg role="img" aria-label="Nerve 2 of 3" width="62" height="18" viewBox="0 0 62 18"><circle cx="9" cy="9" r="7" fill="#C9A24E"/><circle cx="31" cy="9" r="7" fill="#C9A24E"/><circle cx="53" cy="9" r="6.5" fill="none" stroke="#C9A24E" stroke-width="1.5"/></svg>
+</div>
+
+<button type="button" aria-label="Cold Read, costs 1 Nerve, targeting Dr. Ashgrove" style="position: absolute; left: 1180px; top: 640px; width: 116px; height: 164px; box-sizing: border-box; padding: 7px; display: flex; flex-direction: column; gap: 5px; background: #1A1617; border: 2px solid #63D2BE; border-radius: 8px; box-shadow: 0 0 24px rgba(99,210,190,0.35), 0 10px 20px rgba(0,0,0,0.6); transform: rotate(-9deg); font-family: inherit; color: #EDE3CC; text-align: left; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 6px"><span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #B9BEC7; font-family: 'Courier Prime', monospace; font-size: 12px; font-weight: 700; color: #121012">1</span><span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 16px; font-weight: 700; line-height: 1">Cold Read</span></span>
+<span style="display: flex; align-items: center; justify-content: center; height: 54px; background: #0f0c0d; border-radius: 4px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#B9BEC7" stroke-width="1.6"><circle cx="20" cy="14" r="9"/><path d="M15.5 21 L12.5 36 H27.5 L24.5 21"/><path d="M14 14 C 16.5 10.5, 23.5 10.5, 26 14 C 23.5 17.5, 16.5 17.5, 14 14 Z" stroke="#63D2BE"/><circle cx="20" cy="14" r="1.8" fill="#63D2BE" stroke="none"/></svg></span>
+<span style="font-family: 'Courier Prime', monospace; font-size: 9px; letter-spacing: 0.16em; color: #A4A7AE">READ</span>
+<span style="font-size: 13px; line-height: 1.15; color: #D3CAB6">Reveal one letter of a sitter's type.</span>
+</button>
+<button type="button" aria-label="Barnum Statement, costs 1 Nerve" style="position: absolute; left: 1252px; top: 684px; width: 116px; height: 164px; box-sizing: border-box; padding: 7px; display: flex; flex-direction: column; gap: 5px; background: #1A1617; border: 1.5px solid #B9BEC7; border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.6); transform: rotate(-4deg); font-family: inherit; color: #EDE3CC; text-align: left; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 6px"><span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #B9BEC7; font-family: 'Courier Prime', monospace; font-size: 12px; font-weight: 700; color: #121012">1</span><span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 16px; font-weight: 700; line-height: 1">Barnum</span></span>
+<span style="display: flex; align-items: center; justify-content: center; height: 54px; background: #0f0c0d; border-radius: 4px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#B9BEC7" stroke-width="1.6" stroke-linejoin="round"><path d="M6 8 H34 V26 H18 L10 33 V26 H6 Z"/><path d="M12 15 H28 M12 20 H23"/></svg></span>
+<span style="font-family: 'Courier Prime', monospace; font-size: 9px; letter-spacing: 0.16em; color: #A4A7AE">READ</span>
+<span style="font-size: 13px; line-height: 1.15; color: #D3CAB6">Flatter them. Feelers give +1 Insight.</span>
+</button>
+<button type="button" aria-label="Provoke, costs 2 Nerve" style="position: absolute; left: 1324px; top: 692px; width: 116px; height: 164px; box-sizing: border-box; padding: 7px; display: flex; flex-direction: column; gap: 5px; background: #1A1617; border: 1.5px solid #B9BEC7; border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.6); font-family: inherit; color: #EDE3CC; text-align: left; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 6px"><span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #B9BEC7; font-family: 'Courier Prime', monospace; font-size: 12px; font-weight: 700; color: #121012">2</span><span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 16px; font-weight: 700; line-height: 1">Provoke</span></span>
+<span style="display: flex; align-items: center; justify-content: center; height: 54px; background: #0f0c0d; border-radius: 4px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#E0533F" stroke-width="1.6" stroke-linejoin="round"><path d="M20 4 C 26 12, 30 16, 30 24 C 30 31, 25 36, 20 36 C 15 36, 10 31, 10 24 C 10 19, 13 16, 15 13 C 16 18, 18 20, 20 20 C 20 14, 18 10, 20 4 Z"/></svg></span>
+<span style="font-family: 'Courier Prime', monospace; font-size: 9px; letter-spacing: 0.16em; color: #A4A7AE">READ</span>
+<span style="font-size: 13px; line-height: 1.15; color: #D3CAB6">Poke their Vice. If you know it, they tilt.</span>
+</button>
+<button type="button" aria-label="Poker Face, costs 1 Nerve" style="position: absolute; left: 1396px; top: 688px; width: 116px; height: 164px; box-sizing: border-box; padding: 7px; display: flex; flex-direction: column; gap: 5px; background: #1A1617; border: 1.5px solid #B9BEC7; border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.6); transform: rotate(4deg); font-family: inherit; color: #EDE3CC; text-align: left; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 6px"><span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #B9BEC7; font-family: 'Courier Prime', monospace; font-size: 12px; font-weight: 700; color: #121012">1</span><span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 16px; font-weight: 700; line-height: 1">Poker Face</span></span>
+<span style="display: flex; align-items: center; justify-content: center; height: 54px; background: #0f0c0d; border-radius: 4px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#B9BEC7" stroke-width="1.6"><path d="M8 10 C 8 4, 32 4, 32 10 V20 C 32 30, 26 36, 20 36 C 14 36, 8 30, 8 20 Z"/><path d="M13 17 H18 M22 17 H27 M16 28 H24"/></svg></span>
+<span style="font-family: 'Courier Prime', monospace; font-size: 9px; letter-spacing: 0.16em; color: #A4A7AE">READ</span>
+<span style="font-size: 13px; line-height: 1.15; color: #D3CAB6">Hide your own tells this hand.</span>
+</button>
+<button type="button" aria-label="Mirror Them, costs 0 Nerve" style="position: absolute; left: 1466px; top: 678px; width: 116px; height: 164px; box-sizing: border-box; padding: 7px; display: flex; flex-direction: column; gap: 5px; background: #1A1617; border: 1.5px solid #B9BEC7; border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.6); transform: rotate(9deg); font-family: inherit; color: #EDE3CC; text-align: left; cursor: pointer">
+<span style="display: flex; align-items: center; gap: 6px"><span style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #B9BEC7; font-family: 'Courier Prime', monospace; font-size: 12px; font-weight: 700; color: #121012">0</span><span style="font-family: 'Cormorant SC', Georgia, serif; font-size: 16px; font-weight: 700; line-height: 1">Mirror Them</span></span>
+<span style="display: flex; align-items: center; justify-content: center; height: 54px; background: #0f0c0d; border-radius: 4px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#B9BEC7" stroke-width="1.6" stroke-linejoin="round"><path d="M17 6 C 11 6, 8 11, 9 16 L6 22 H10 V28 C 10 31, 13 32, 17 31 V35"/><path d="M23 6 C 29 6, 32 11, 31 16 L34 22 H30 V28 C 30 31, 27 32, 23 31 V35"/><path d="M20 4 V36" stroke-dasharray="2 3"/></svg></span>
+<span style="font-family: 'Courier Prime', monospace; font-size: 9px; letter-spacing: 0.16em; color: #A4A7AE">READ</span>
+<span style="font-size: 13px; line-height: 1.15; color: #D3CAB6">Copy their last bet size and timing.</span>
+</button>
+
+<div style="position: absolute; left: 515px; top: 798px; display: flex; gap: 12px; font-family: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif; font-size: 22px; font-weight: 700">
+<button type="button" style="height: 48px; padding: 0 24px; background: rgba(14,11,12,0.85); border: 1px solid #6E5426; border-radius: 24px; font-family: inherit; font-size: inherit; font-weight: inherit; color: #D3CAB6; cursor: pointer">Fold</button>
+<button type="button" style="height: 48px; padding: 0 26px; background: #C9A24E; border: 1px solid #C9A24E; border-radius: 24px; font-family: inherit; font-size: inherit; font-weight: inherit; color: #1a1210; cursor: pointer">Check</button>
+<button type="button" style="height: 48px; padding: 0 24px; background: rgba(14,11,12,0.85); border: 1px solid #C9A24E; border-radius: 24px; font-family: inherit; font-size: inherit; font-weight: inherit; color: #EBD493; cursor: pointer">Bet 120</button>
+<button type="button" style="height: 48px; padding: 0 24px; background: rgba(14,11,12,0.85); border: 1px solid #E0533F; border-radius: 24px; font-family: inherit; font-size: inherit; font-weight: inherit; color: #E0533F; cursor: pointer">Claim a hand</button>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1600px; height: 900px; background: radial-gradient(ellipse 80% 80% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.5) 100%); pointer-events: none"></div>
+<svg aria-hidden="true" width="1600" height="900" style="position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0.25; mix-blend-mode: soft-light">
+<filter id="tb-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/></filter>
+<rect width="1600" height="900" filter="url(#tb-grain)"/>
+</svg>
+</div>
+</main>
+</body>
+</html>
