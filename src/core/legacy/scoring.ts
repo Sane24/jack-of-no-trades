@@ -1,4 +1,4 @@
-import { BALANCE } from './content/balance';
+import { BALANCE } from './balanceV1';
 
 export function insightAfterCall(
   insight: number,

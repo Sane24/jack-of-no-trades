@@ -1,13 +1,17 @@
+// The roster. Each sitter's core (Vice) never changes; their mask is rolled each run.
+
 export interface SitterDef {
   id: string;
   name: string;
-  short: string; // for place cards
+  short: string;
   look: string;
   prop: string;
-  signature: string; // a line in third person, e.g. "her needles stop"
   pronoun: 'she' | 'he';
-  fixedType?: string;
-  fixedVice?: number;
+  vice: number; // fixed core, 1..9
+  wound: string; // Almanac page 1 seed
+  signature: string; // one line in third person
+  tutorialMask?: string;
+  gift?: string; // gift card key in GIFT_CARDS (Pride sitters)
   boss?: boolean;
 }
 
@@ -18,8 +22,12 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Mrs. Penhallow',
     look: 'Veiled widow',
     prop: 'knitting',
-    signature: 'her needles stop',
     pronoun: 'she',
+    vice: 2,
+    wound: 'Needs to be needed since the funeral.',
+    signature: 'her needles stop',
+    tutorialMask: 'ISFJ',
+    gift: 'penhallow',
   },
   {
     id: 'vane',
@@ -27,8 +35,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Corporal Vane',
     look: 'Peaked cap, epaulettes',
     prop: 'cigar',
-    signature: 'drums two fingers on his chips',
     pronoun: 'he',
+    vice: 8,
+    wound: 'Never lost a fight he could start.',
+    signature: 'drums two fingers on his chips',
   },
   {
     id: 'ashgrove',
@@ -36,8 +46,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Dr. Ashgrove',
     look: 'Top hat, monocle',
     prop: 'monocle',
-    signature: 'polishes his monocle',
     pronoun: 'he',
+    vice: 5,
+    wound: 'Hoards facts the way other men hoard gold.',
+    signature: 'polishes his monocle',
   },
   {
     id: 'marchetti',
@@ -45,8 +57,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Lulu Marchetti',
     look: 'Cabaret singer',
     prop: 'feather boa',
-    signature: 'hums a little tune',
     pronoun: 'she',
+    vice: 7,
+    wound: "Can't stand a quiet room.",
+    signature: 'hums a little tune',
   },
   {
     id: 'ostrander',
@@ -54,8 +68,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Br. Ostrander',
     look: "Monk's hood",
     prop: 'prayer beads',
-    signature: 'his beads click faster',
     pronoun: 'he',
+    vice: 1,
+    wound: 'Keeps score of every sin, his own too.',
+    signature: 'his beads click faster',
   },
   {
     id: 'quill',
@@ -63,8 +79,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Mister Quill',
     look: 'Ink-stained journalist',
     prop: 'pen',
-    signature: 'taps his pen twice',
     pronoun: 'he',
+    vice: 3,
+    wound: 'Writes himself into every story.',
+    signature: 'taps his pen twice',
   },
   {
     id: 'fenn',
@@ -72,8 +90,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Miss Fenn',
     look: 'Painter',
     prop: 'charcoal on her cuffs',
-    signature: 'smudges her cuff',
     pronoun: 'she',
+    vice: 4,
+    wound: "Paints other people's lives.",
+    signature: 'smudges her cuff',
   },
   {
     id: 'harrow',
@@ -81,8 +101,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Capt. Harrow',
     look: 'Sea captain',
     prop: 'pipe',
-    signature: 'relights his pipe',
     pronoun: 'he',
+    vice: 6,
+    wound: "Hasn't looked at the sea in nine years.",
+    signature: 'relights his pipe',
   },
   {
     id: 'wren',
@@ -90,8 +112,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Mr. Wren',
     look: 'Clerk, spectacles',
     prop: 'spectacles',
-    signature: 'straightens his chip stack',
     pronoun: 'he',
+    vice: 9,
+    wound: 'Agrees with everyone. Owes everyone.',
+    signature: 'straightens his chip stack',
   },
   {
     id: 'hale',
@@ -99,8 +123,10 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Lady Hale',
     look: 'Aristocrat',
     prop: 'lace fan',
-    signature: 'her fan snaps shut',
     pronoun: 'she',
+    vice: 2,
+    wound: 'Was somebody once, and makes sure you know it.',
+    signature: 'her fan snaps shut',
   },
   {
     id: 'solenne',
@@ -108,19 +134,13 @@ export const SITTERS: readonly SitterDef[] = [
     short: 'Mme. Solenne',
     look: 'Veil, crescent crown',
     prop: 'crescent crown',
-    signature: '',
     pronoun: 'she',
-    fixedType: 'INFJ',
-    fixedVice: 4,
+    vice: 4,
+    wound: 'Reads everyone. Has never been read.',
+    signature: '',
     boss: true,
   },
 ];
-
-// Table 1 tutorial profiles
-export const TUTORIAL_PROFILES: Record<string, { type: string; vice: number }> = {
-  penhallow: { type: 'ISFJ', vice: 2 },
-  vane: { type: 'ESTP', vice: 8 },
-};
 
 export function sitterDef(id: string): SitterDef {
   const d = SITTERS.find((s) => s.id === id);
@@ -128,4 +148,4 @@ export function sitterDef(id: string): SitterDef {
   return d;
 }
 
-export const REGULAR_SITTERS = SITTERS.filter((s) => !s.boss).map((s) => s.id);
+export const ROSTER_IDS = SITTERS.filter((s) => !s.boss).map((s) => s.id);

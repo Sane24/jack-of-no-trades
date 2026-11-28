@@ -3,3 +3,4 @@ design
 public
 node_modules
 package-lock.json
+src/core/legacy

@@ -1,3 +1,4 @@
+import '../battle/battle.css';
 import { useEffect } from 'react';
 import { type AnimSpeed, useStore } from '../../state/store';
 

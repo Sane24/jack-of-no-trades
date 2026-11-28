@@ -1,29 +1,25 @@
-import { BALANCE } from './content/balance';
-import type { Knowledge } from './sitters/odds';
-import type { Choice } from './sitters/policy';
+import { BALANCE, type Intent } from './content/balance';
 import { AXES, type Axis, type Letter, POLES, type Profile, POLE_WORDS } from './sitters/profile';
-import type { Street } from './table/engine';
 
-export type TellKind = 'trait' | 'signature' | 'vice' | 'quiet' | 'tilt' | 'silent';
+export type TellKind = 'intent' | 'trait' | 'vice' | 'tilt' | 'silent' | 'note';
 
 export interface TellLog {
-  hand: number;
-  street: Street;
+  turn: number;
   kind: TellKind;
   line: string;
   note: string;
-  suggests: string; // short tag for the dossier, e.g. "F" or "II?"
+  suggests: string; // short tag for the dossier, e.g. "F", "PRESS?", "II?"
   axis?: Axis;
   pole?: Letter;
+  intent?: Intent;
   vice?: number;
   honest?: boolean; // hidden from the player unless a Trade shows it
 }
 
 export interface CallLog {
-  hand: number;
-  street: Street;
-  predicted: Choice;
-  actual: Choice;
+  turn: number;
+  predicted: Intent;
+  actual: Intent;
   right: boolean;
   delta: number;
 }
@@ -32,8 +28,9 @@ export interface Dossier {
   ev: Record<Axis, [number, number]>; // evidence toward [first pole, second pole]
   revealed: Partial<Record<Axis, Letter>>;
   viceW: number[]; // index 1..9, evidence weight
-  viceCandidates: number[]; // vices not ruled out
+  viceCandidates: number[];
   viceRevealed: number; // 0 if unknown
+  viceFromAlmanac: boolean;
   tells: TellLog[];
   calls: CallLog[];
 }
@@ -45,6 +42,7 @@ export function newDossier(): Dossier {
     viceW: Array(10).fill(0),
     viceCandidates: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     viceRevealed: 0,
+    viceFromAlmanac: false,
     tells: [],
     calls: [],
   };
@@ -94,7 +92,7 @@ export function revealVice(d: Dossier, vice: number): void {
   d.viceCandidates = [vice];
 }
 
-// relative chance of each vice from what Jack has seen
+// relative chance of each vice from what Jack has seen (index 1..9)
 export function viceOdds(d: Dossier): number[] {
   const w = Array(10).fill(0);
   if (d.viceRevealed) {
@@ -110,20 +108,43 @@ export function viceOdds(d: Dossier): number[] {
   return w;
 }
 
+// What Jack can use for odds: revealed letters are certain, unknown axes are 50/50 (SPEC 6.7)
+export interface Knowledge {
+  axisP: Record<Axis, number>; // chance of the first pole (E, S, T, J)
+}
+
 export function knowledgeOf(d: Dossier): Knowledge {
   const axisP = {} as Record<Axis, number>;
-  const ratio = BALANCE.tells.truth / (1 - BALANCE.tells.truth);
   for (const a of AXES) {
     const r = d.revealed[a];
-    if (r) axisP[a] = r === POLES[a][0] ? 1 : 0;
-    else if (BALANCE.odds.useTellEvidence) {
-      const x = ratio ** net(d, a);
-      axisP[a] = x / (1 + x);
-    } else axisP[a] = 0.5;
+    axisP[a] = r ? (r === POLES[a][0] ? 1 : 0) : 0.5;
   }
-  return { axisP, viceW: viceOdds(d) };
+  return { axisP };
+}
+
+export function knowledgeFromProfile(p: Profile): Knowledge {
+  const axisP = {} as Record<Axis, number>;
+  for (const a of AXES) axisP[a] = p[a] === POLES[a][0] ? 1 : 0;
+  return { axisP };
 }
 
 export function poleNote(pole: Letter): string {
   return `reads as ${POLE_WORDS[pole]}`;
+}
+
+// ---- locking
+
+export type LockGuess = Partial<Record<Axis, Letter>>;
+export type LockResult = 'understood' | 'read' | 'wrong' | 'invalid';
+
+// 4 letters + Vice all right: Understood. 3+ letters all right, no Vice: Read. Anything wrong: wrong.
+export function judgeLock(p: Profile, guess: LockGuess, vice: number): LockResult {
+  const set = AXES.filter((a) => guess[a]);
+  if (set.length < BALANCE.lock.readLetters) return 'invalid';
+  const lettersRight = set.every((a) => guess[a] === p[a]);
+  if (vice) {
+    if (set.length < 4) return 'invalid';
+    return lettersRight && vice === p.vice ? 'understood' : 'wrong';
+  }
+  return lettersRight ? 'read' : 'wrong';
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCards } from './cards';
+import { parseCards } from './playing';
 import {
   FLUSH,
   FULL_HOUSE,

@@ -1,11 +1,11 @@
-import { BALANCE, type Bucket, type TableSpec } from '../content/balance';
-import { READ_CARDS } from '../content/cards';
-import { TUTORIAL_PROFILES, sitterDef } from '../content/sitters';
-import { TILT_LINES } from '../content/tells';
-import { type Card } from '../cards';
-import { equity } from '../equity';
-import { describeCards } from '../evaluator';
-import { type GameState, emit, loseShards } from '../game';
+import { BALANCE, type Bucket, type TableSpec } from './balanceV1';
+import { READ_CARDS } from './readCardsV1';
+import { TUTORIAL_PROFILES, sitterDef } from './sittersV1';
+import { TILT_LINES } from './tellLinesV1';
+import { type Card } from '../cards/playing';
+import { equity } from './equity';
+import { describeCards } from '../cards/evaluator';
+import { type GameState, emit, loseShards } from './gameV1';
 import {
   type CallLog,
   type Dossier,
@@ -18,9 +18,9 @@ import {
   revealVice,
   revealedCount,
   unrevealed,
-} from '../reads';
+} from './readsV1';
 import { chance, int, pick, shuffle } from '../rng';
-import { insightAfterCall, insightAfterShowdownLoss, payout } from '../scoring';
+import { insightAfterCall, insightAfterShowdownLoss, payout } from './scoring';
 import {
   type Knowledge,
   type Posterior,
@@ -31,7 +31,7 @@ import {
   updateOnAction,
   updateOnSignature,
   type CtxBase,
-} from '../sitters/odds';
+} from './odds';
 import {
   type Choice,
   type PolicyCtx,
@@ -40,9 +40,9 @@ import {
   policy,
   raiseTo,
   sample,
-} from '../sitters/policy';
+} from './policy';
 import { type Profile, ROMAN, VICE_NAMES, parseProfile, randomProfile } from '../sitters/profile';
-import { rollSignature, rollTrait, rollViceHint, traitTellChance } from '../sitters/tells';
+import { rollSignature, rollTrait, rollViceHint, traitTellChance } from './tellsV1';
 import {
   type ActionRecord,
   type Hand,

@@ -1,4 +1,4 @@
-import { type Card, rankPlural, rankWord } from './cards';
+import { type Card, rankPlural, rankWord } from './playing';
 
 export const HIGH_CARD = 0;
 export const PAIR = 1;
@@ -85,7 +85,8 @@ export function evaluate(cards: readonly Card[]): HandValue {
   const pairs: number[] = [];
   for (let r = 14; r >= 2; r--) {
     const n = rankCount[r];
-    if (n === 4) quads.push(r);
+    // duplicate cards can push a count past 4; treat extras as the same group
+    if (n >= 4) quads.push(r);
     else if (n === 3) trips.push(r);
     else if (n === 2) pairs.push(r);
   }

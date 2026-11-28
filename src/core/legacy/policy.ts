@@ -1,6 +1,6 @@
-import { BALANCE, type Bucket } from '../content/balance';
+import { BALANCE, type Bucket } from './balanceV1';
 import { type Rng, chance, weighted } from '../rng';
-import type { Profile } from './profile';
+import type { Profile } from '../sitters/profile';
 
 export type Choice = 'fold' | 'call' | 'raise';
 export const CHOICES: readonly Choice[] = ['fold', 'call', 'raise'];

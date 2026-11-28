@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseCards } from './cards';
+import { parseCards } from '../cards/playing';
 import { equity } from './equity';
-import { makeRng } from './rng';
+import { makeRng } from '../rng';
 
 describe('equity', () => {
   it('aces are a big favorite heads up', () => {

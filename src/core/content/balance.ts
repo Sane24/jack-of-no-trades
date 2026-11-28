@@ -1,124 +1,52 @@
-// Every tunable number in the game lives here.
+// Every tunable number in the game lives here (SPEC v2.1).
 
-export type Bucket = 'WEAK' | 'MEDIUM' | 'STRONG';
-type Triple = readonly [fold: number, call: number, raise: number];
+export type Intent = 'press' | 'guard' | 'probe';
+export type Tier = 'duel' | 'table' | 'elite' | 'boss';
 
-export interface TableSpec {
-  id: string;
-  name: string;
-  sitters: number;
-  blinds: readonly [number, number];
-  hands: number;
-  quota: number;
+export interface TierStats {
+  composure: readonly [number, number];
+  press: readonly [number, number];
+  guard: readonly [number, number];
+  startGuard: number;
   tellMult: number;
-  fixedSitters?: readonly string[];
 }
 
 export const BALANCE = {
-  startingStack: 1000,
+  self: { start: 60 },
+
+  turn: {
+    draw: 5,
+    handLimit: 10,
+    nerve: 3,
+    maxHandCards: 5, // cards in one Hand or Claim
+  },
 
   insight: {
     start: 1,
     right: 1,
-    rightLocked: 2,
+    rightRead: 2, // right call on a Read sitter
     wrong: 1,
     min: 1,
-    showdownLossDivisor: 2,
   },
 
-  nerve: {
-    perHand: 3,
-    drawPerHand: 3,
+  hands: {
+    // base Pressure by evaluator category: high card .. straight flush
+    base: [5, 10, 20, 30, 40, 35, 50, 70, 100] as readonly number[],
+    faceValue: 10, // J, Q, K
+    aceValue: 11,
+    resonance: 1.5,
+    exposedRankFactor: 0.5,
   },
 
-  mirror: {
-    max: 6,
-    failTable: 2,
-    caughtLie: 1,
-    caughtDoubleDown: 2,
-    wrongLock: 1,
-  },
-
-  equity: {
-    samples: 300,
-    weakBelow: 0.8, // x fair share
-    strongAbove: 1.5, // x fair share
-    // equity used for each bucket when Jack's odds widget averages over unknown strength
-    represent: { WEAK: 0.6, MEDIUM: 1.15, STRONG: 2.0 } as Record<Bucket, number>,
-  },
-
-  policy: {
-    facing: {
-      WEAK: [0.65, 0.25, 0.1],
-      MEDIUM: [0.2, 0.6, 0.2],
-      STRONG: [0.02, 0.38, 0.6],
-    } as Record<Bucket, Triple>,
-    // not facing a bet: fold not allowed, "call" is a check
-    open: {
-      WEAK: [0, 0.8, 0.2],
-      MEDIUM: [0, 0.6, 0.4],
-      STRONG: [0, 0.35, 0.65],
-    } as Record<Bucket, Triple>,
-    eRaise: 1.4,
-    iRaise: 0.7,
-    iCall: 1.1,
-    sWeakRaise: 0.6,
-    nWeakRaise: 1.8,
-    nMediumRaise: 1.3,
-    tGoodOddsCall: 1.5,
-    tBadOddsFold: 1.5,
-    fRapportCall: 1.2,
-    fJackRaisedTwiceFold: 1.3,
-    jackRaisesForF: 2,
-    pUniformMix: 0.25,
-    suspicionCallPer: 0.1,
-    // each bet or raise already made this street multiplies a sitter's raise weight by this
-    reraiseDamp: 0.5,
-    // sitters stop raising once a street has this many bets and raises
-    maxRaisesPerStreet: 4,
-  },
-
-  sizing: {
-    small: 0.5, // S or J sitters
-    normal: 0.75,
-    big: 1.0, // E and N sitters
-  },
-
-  tilt: {
-    wrathRaise: 0.7,
-    prideCall: 0.9,
-    vanityRaise: 0.6,
-    envyRaise: 0.7,
-    fearFold: 0.85,
-    gluttonyCall: 0.8,
-    excessRaise: 0.85,
-    excessAllIn: 0.3,
-    slothCall: 0.85,
-    envyPotBigBlinds: 6,
-    avariceStackShare: 0.3,
-    gluttonyFoldStreak: 2,
-    slothRaiseMultiple: 3,
-    extraHands: 1, // tilt lasts the rest of this hand and this many more
-  },
-
-  tells: {
-    traitChanceE: 0.6,
-    traitChanceI: 0.3,
-    truth: 0.8,
-    signatureWhenStrong: 0.5,
-    signatureFakeWhenWeak: 0.3,
-    viceHintChance: 0.15,
-    viceHintTruth: 0.75,
-    leanAt: 2,
-    tiltViceWeight: 3,
-    viceHintWeight: 1,
-  },
-
-  odds: {
-    minRevealed: 2,
-    prior: { WEAK: 0.45, MEDIUM: 0.35, STRONG: 0.2 } as Record<Bucket, number>,
-    // how much one net tell moves the odds of a pole (likelihood ratio = truth / (1 - truth))
-    useTellEvidence: true,
+  claims: {
+    perCard: 8,
+    lieStrain: 10,
+    lieStrainDoubleDown: 20,
+    truthMult: 2,
+    truthMultDoubleDown: 3,
+    doubleDownChallenge: 0.8,
+    backOffInsight: 2,
+    suspicionOnLie: 1,
   },
 
   liar: {
@@ -129,79 +57,122 @@ export const BALANCE = {
     judger: 0.05,
     perSuspicion: 0.1,
     wrath: 0.25,
+    bigClaim: 0.1,
+    bigClaimBase: 50,
     min: 0.05,
     max: 0.95,
     impossible: 0.95,
-    doubleDownMult: 0.8,
-    truthPenalty: 0.1,
-    truthPenaltyDoubleDown: 0.2,
-    truthInsight: 2,
-    pokerFaceMult: 0.5,
   },
 
-  tables: {
-    t1: {
-      id: 't1',
-      name: 'Table 1',
-      sitters: 2,
-      blinds: [10, 20],
-      hands: 6,
-      quota: 400,
-      tellMult: 1,
-      fixedSitters: ['penhallow', 'vane'],
-    },
-    t2: {
-      id: 't2',
-      name: 'Table 2',
-      sitters: 3,
-      blinds: [15, 30],
-      hands: 6,
-      quota: 900,
-      tellMult: 1,
-    },
-    elite: {
-      id: 'elite',
-      name: 'Elite Table',
-      sitters: 3,
-      blinds: [20, 40],
-      hands: 6,
-      quota: 1400,
-      tellMult: 0.7,
-    },
-    t3: {
-      id: 't3',
-      name: 'Table 3',
-      sitters: 3,
-      blinds: [20, 40],
-      hands: 6,
-      quota: 1600,
-      tellMult: 1,
-    },
-    boss: {
-      id: 'boss',
-      name: 'The High Priestess',
-      sitters: 3,
-      blinds: [25, 50],
-      hands: 7,
-      quota: 2500,
-      tellMult: 1,
-      fixedSitters: ['solenne'],
-    },
-  } as Record<string, TableSpec>,
+  counters: {
+    pressFactor: 0.5,
+  },
+
+  probe: {
+    stealInsight: 1,
+    stealWhenInsightAtLeast: 2, // otherwise PROBE exposes a card
+  },
+
+  lock: {
+    nerve: 1,
+    readLetters: 3,
+    wrongStrain: 8,
+    wrongGuard: 10,
+  },
+
+  tiers: {
+    duel: { composure: [90, 120], press: [6, 8], guard: [6, 8], startGuard: 0, tellMult: 1 },
+    table: { composure: [70, 90], press: [5, 7], guard: [5, 7], startGuard: 0, tellMult: 1 },
+    elite: { composure: [170, 170], press: [9, 11], guard: [9, 11], startGuard: 10, tellMult: 0.7 },
+    boss: { composure: [320, 320], press: [10, 10], guard: [12, 12], startGuard: 0, tellMult: 1 },
+  } as Record<Tier, TierStats>,
+
+  tutorial: {
+    composure: 90,
+    press: 6,
+    guard: 6,
+    giftTurn: 2, // Penhallow slips her gift card in at the start of this turn
+  },
+
+  policy: {
+    base: { press: 0.4, guard: 0.3, probe: 0.3 } as Record<Intent, number>,
+    ePress: 1.5,
+    iGuard: 1.3,
+    iProbe: 1.2,
+    sRepeat: 1.4,
+    nRepeat: 0.6,
+    tProbe: 1.5,
+    fPressWhenHurt: 1.3,
+    fGuardWhenLow: 1.3,
+    fLowAt: 0.5,
+    lowAt: 0.3,
+    lowGuard: 1.5,
+    jCycle: 0.85,
+    pUniform: 0.25,
+    suspicionProbe: 0.15,
+  },
+
+  tells: {
+    intentHonestS: 0.85,
+    intentHonestN: 0.6,
+    intentShowI: 0.6,
+    traitE: 0.6,
+    traitI: 0.3,
+    traitTruth: 0.8,
+    viceHint: 0.15,
+    viceHintTruth: 0.75,
+    leanAt: 2,
+    viceHintWeight: 1,
+    tiltViceWeight: 3,
+  },
+
+  tilt: {
+    turns: 2, // tilted for this many of their own turns
+    envyInsight: 3,
+    fearPressure: 50,
+    gluttonyIdleTurns: 2,
+    slothCasts: 3,
+    wrathPressMult: 2,
+    prideTakes: 1.5,
+    envySteal: 2,
+    avariceGuardMult: 2,
+    fearComposureLoss: 0.05,
+    gluttonyMult: 2,
+    excessPressMult: 2,
+    excessTakes: 1.25,
+  },
+
+  cards: {
+    needle: 6,
+    needleUpgrade: 3,
+    pokerFace: 6,
+    provokeWrongGuard: 8,
+    anteUpStrain: 4,
+    anteUpInsightMult: 2,
+    barnumInsight: 2,
+    cupOfTea: 4,
+    anchoringCap: 3,
+    confirmationBonus: 2,
+    reframeGuardPerInsight: 6,
+    raiseMult: 2,
+    eavesdropKeep: 3,
+  },
 
   rewards: {
-    baseCoin: 4,
-    overStep: 0.25,
-    maxOverBonus: 3,
+    breakCoin: 12,
+    understandCoin: 6,
+    eliteCoin: 10,
+    cardChoices: 3,
+    understandPoints: 1,
   },
 
   // UI pacing in milliseconds at 1x speed
   timing: {
-    sitterAction: 750,
-    streetDeal: 450,
-    showdownReveal: 900,
-    payoutCount: 1400,
-    tellFloat: 5200,
-    insightPop: 1200,
+    sitterAction: 900,
+    scoreCount: 1100,
+    pop: 1200,
+    resultDelay: 700,
   },
 } as const;
+
+export const INTENTS: readonly Intent[] = ['press', 'guard', 'probe'];

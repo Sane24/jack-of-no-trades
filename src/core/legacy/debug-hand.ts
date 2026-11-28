@@ -1,10 +1,10 @@
 // Prints one hand: every sitter's tells, decisions and the odds widget values.
 // npm run debug:hand -- --seed 7
-import { BALANCE } from '../src/core/content/balance';
-import { newGame, type GameEvent } from '../src/core/game';
-import { cardName } from '../src/core/cards';
-import { makeBot, botStep } from '../src/core/bots';
-import { typeCode, VICE_NAMES } from '../src/core/sitters/profile';
+import { BALANCE } from './balanceV1';
+import { newGame, type GameEvent } from './gameV1';
+import { cardName } from '../cards/playing';
+import { makeBot, botStep } from './bots';
+import { typeCode, VICE_NAMES } from '../sitters/profile';
 import {
   nameOf,
   oddsFor,
@@ -12,8 +12,8 @@ import {
   sitterAtSeat,
   sitterProbs,
   table,
-} from '../src/core/table/session';
-import type { Probs } from '../src/core/sitters/policy';
+} from './session';
+import type { Probs } from './policy';
 
 const seedArg = process.argv.indexOf('--seed');
 const seed = seedArg > 0 ? Number(process.argv[seedArg + 1]) : 7;

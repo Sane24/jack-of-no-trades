@@ -1,5 +1,5 @@
 import { type CSSProperties, useId } from 'react';
-import { type Card, cardName, rankLabel, rankOf, suitOf } from '../../core/cards';
+import { type Card, cardName, rankLabel, rankOf, suitOf } from '../../core/cards/playing';
 
 export function SuitGlyph({ suit, color }: { suit: number; color: string }) {
   const common = {

@@ -1,6 +1,6 @@
-import type { Card } from './cards';
-import { evaluate } from './evaluator';
-import { type Rng, next } from './rng';
+import type { Card } from '../cards/playing';
+import { evaluate } from '../cards/evaluator';
+import { type Rng, next } from '../rng';
 
 export interface EquityOptions {
   // cards known to be in specific opponents' hands (e.g. Jack's revealed card under The Veil)

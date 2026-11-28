@@ -7,6 +7,7 @@ export default defineConfig({
   base: './',
   test: {
     include: ['src/**/*.test.ts'],
+    exclude: ['src/core/legacy/**', 'node_modules/**'],
     environment: 'node',
   },
 });

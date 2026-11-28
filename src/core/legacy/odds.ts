@@ -1,6 +1,6 @@
-import { BALANCE, type Bucket } from '../content/balance';
+import { BALANCE, type Bucket } from './balanceV1';
 import { type PolicyCtx, type Probs, type Choice, policy } from './policy';
-import { AXES, type Axis, type Profile, POLES, allTypes } from './profile';
+import { AXES, type Axis, type Profile, POLES, allTypes } from '../sitters/profile';
 
 export const BUCKETS: readonly Bucket[] = ['WEAK', 'MEDIUM', 'STRONG'];
 export type Posterior = Record<Bucket, number>;

@@ -1,37 +1,35 @@
-import { BALANCE } from './content/balance';
-import { STARTING_DECK } from './content/cards';
+import { BALANCE, type Intent } from './content/balance';
+import { type CardSpec, STARTER_DECK } from './content/cards';
+import type { Battle } from './battle/types';
 import { type Rng, fork } from './rng';
-import type { Choice } from './sitters/policy';
-import type { ActionKind, Street } from './table/engine';
-import type { TableState } from './table/session';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface Rngs {
-  deal: Rng;
+  deck: Rng;
   ai: Rng;
   tells: Rng;
-  equity: Rng;
-  cards: Rng;
+  fx: Rng;
   run: Rng;
 }
 
 export interface RunStats {
-  handsPlayed: number;
+  battles: number;
+  understood: number;
+  broken: number;
   rightCalls: number;
   wrongCalls: number;
-  bestPayout: number;
-  payouts: number;
-  insightAtPayout: number[];
-  shardsLost: Record<string, number>;
-  tablesCleared: number;
-  tablesFailed: number;
+  bestHand: number;
+  bestHandLabel: string;
+  selfLost: Record<string, number>;
 }
 
 export interface RunState {
-  shards: number;
+  runNumber: number;
+  self: number;
+  maxSelf: number;
   coin: number;
-  deck: string[];
+  deck: CardSpec[];
   trades: string[];
   arcana: string[];
   keepsakes: string[];
@@ -39,26 +37,42 @@ export interface RunState {
   stats: RunStats;
 }
 
+export interface BattleReward {
+  coin: number;
+  cards: CardSpec[]; // pick 1 of these, or skip
+  trade: string | null; // mask code of an Understood sitter
+  understood: string[];
+  broken: string[];
+  understanding: number;
+  picked: boolean;
+}
+
 export type GameEvent = { id: number } & (
-  | { type: 'deal'; hand: number }
-  | { type: 'street'; street: Street }
-  | { type: 'tell'; sitterId: string; kind: string; line: string; note: string }
-  | { type: 'action'; seat: number; who: string; kind: ActionKind; to: number; allIn: boolean }
+  | { type: 'turn'; turn: number }
+  | { type: 'tell'; foeId: string; kind: string; line: string; note: string }
+  | { type: 'cast'; cardId: string; targetId?: string; text: string }
   | {
       type: 'call';
-      sitterId: string;
-      predicted: Choice;
-      actual: Choice;
+      foeId: string;
+      predicted: Intent;
+      actual: Intent;
       right: boolean;
       delta: number;
     }
-  | { type: 'tilt'; sitterId: string; vice: number }
-  | { type: 'reveal'; sitterId: string; what: string }
-  | { type: 'card'; cardId: string; targetId?: string; text: string }
-  | { type: 'payout'; stakes: number; insight: number; total: number }
+  | { type: 'act'; foeId: string; intent: Intent; vice: boolean; text: string; amount: number }
+  | { type: 'score'; scoreId: number }
+  | { type: 'strain'; amount: number; reason: string }
+  | { type: 'heal'; amount: number }
   | { type: 'insight'; value: number; delta: number; reason: string }
-  | { type: 'shard'; delta: number; reason: string }
-  | { type: 'quota' }
+  | { type: 'tilt'; foeId: string; vice: number }
+  | { type: 'reveal'; foeId: string; what: string }
+  | { type: 'lock'; foeId: string; result: string }
+  | { type: 'claim'; foeId: string; accepted: boolean }
+  | { type: 'liar'; foeId: string; outcome: string }
+  | { type: 'broken'; foeId: string }
+  | { type: 'understood'; foeId: string }
+  | { type: 'gift'; foeId: string }
+  | { type: 'exposed'; text: string }
   | { type: 'note'; text: string }
 );
 
@@ -73,72 +87,59 @@ export interface GameState {
   seed: number;
   rng: Rngs;
   run: RunState;
-  table: TableState | null;
+  battle: Battle | null;
+  reward: BattleReward | null;
   eventId: number;
   events: GameEvent[];
 }
 
 export function newRngs(seed: number): Rngs {
   return {
-    deal: fork(seed, 'deal'),
+    deck: fork(seed, 'deck'),
     ai: fork(seed, 'ai'),
     tells: fork(seed, 'tells'),
-    equity: fork(seed, 'equity'),
-    cards: fork(seed, 'cards'),
+    fx: fork(seed, 'fx'),
     run: fork(seed, 'run'),
   };
 }
 
-export function newGame(seed: number): GameState {
+export function newGame(seed: number, runNumber = 1): GameState {
   return {
     version: SAVE_VERSION,
     seed: seed >>> 0,
     rng: newRngs(seed >>> 0),
     run: {
-      shards: BALANCE.mirror.max,
+      runNumber,
+      self: BALANCE.self.start,
+      maxSelf: BALANCE.self.start,
       coin: 0,
-      deck: [...STARTING_DECK],
+      deck: STARTER_DECK.map((c) => ({ ...c })),
       trades: [],
       arcana: [],
       keepsakes: [],
       node: 'past',
       stats: {
-        handsPlayed: 0,
+        battles: 0,
+        understood: 0,
+        broken: 0,
         rightCalls: 0,
         wrongCalls: 0,
-        bestPayout: 0,
-        payouts: 0,
-        insightAtPayout: [],
-        shardsLost: {},
-        tablesCleared: 0,
-        tablesFailed: 0,
+        bestHand: 0,
+        bestHandLabel: '',
+        selfLost: {},
       },
     },
-    table: null,
+    battle: null,
+    reward: null,
     eventId: 0,
     events: [],
   };
 }
 
-const MAX_EVENTS = 120;
+const MAX_EVENTS = 150;
 
 export function emit(g: GameState, e: GameEventInput): void {
   g.eventId++;
   g.events.push({ ...e, id: g.eventId } as GameEvent);
   if (g.events.length > MAX_EVENTS) g.events.splice(0, g.events.length - MAX_EVENTS);
-}
-
-export function loseShards(g: GameState, n: number, reason: string): void {
-  if (n <= 0) return;
-  const lost = Math.min(n, g.run.shards);
-  g.run.shards -= lost;
-  g.run.stats.shardsLost[reason] = (g.run.stats.shardsLost[reason] ?? 0) + lost;
-  emit(g, { type: 'shard', delta: -lost, reason });
-}
-
-export function mendShards(g: GameState, n: number, reason: string): void {
-  const gained = Math.min(n, BALANCE.mirror.max - g.run.shards);
-  if (gained <= 0) return;
-  g.run.shards += gained;
-  emit(g, { type: 'shard', delta: gained, reason });
 }

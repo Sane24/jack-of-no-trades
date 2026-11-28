@@ -1,5 +1,7 @@
 # Decisions
 
+## v1 (hold'em build, now parked)
+
 - Node 22 from nvm is used for dev; system Node 18 is too old for Vite 8. `.nvmrc` pins 22.
 - `DEV.md` holds the commands and folder map so later sessions start fast.
 - Fonts are self-hosted through @fontsource packages so the build works offline.
@@ -20,3 +22,35 @@
 - Table 1 headless check after M3 (300 seeds): reader bot clears 61%, no-reading bot 51%. Tuning toward the 90% target is M6 work.
 - Claims, Lock read and Trades are not in the M3 build; the Dossier shows Jack's current best guess and a disabled Lock button.
 - After Table 1 the end screen offers "Play Table 1 again" or the title; the map arrives in M5.
+
+## v2.1 migration: keep, adapt, park
+- Keep: Vite, React, TS strict scaffold, tooling, self-hosted fonts, CSS tokens, the 1600x900 stage and the title screen.
+- Keep: seeded RNG (`rng.ts`) and its tests.
+- Keep: playing card model, moved to `src/core/cards/playing.ts`.
+- Keep: hand evaluator and its tests, moved to `src/core/cards/evaluator.ts`; counts of 5+ (duplicate cards) now score as quads.
+- Keep: sitter SVGs, Blank Jack, card SVGs, mirror, fog, grain, tooltip layer, settings panel, dev panel shell.
+- Keep: sitter profile (4-letter mask, Vice numbers) and the Liar decision, which gains the big-claim term from 6.6.
+- Adapt: `balance.ts` rewritten with v2 numbers (Self, Nerve, hand bases, tiers, intent policy, tells, tilt, Lock, Claims).
+- Adapt: `content/cards.ts` now holds dual-use cards (rank, suit, ability); v1 Read cards parked as `legacy/readCardsV1.ts`.
+- Adapt: roster gets fixed cores and wounds from 6.8 (Quill III, Fenn IV, Harrow VI, Wren IX and Hale II changed from v1).
+- Adapt: tells become intent tells (S 85% honest, N 60%, I speaks on 60% of turns) plus trait tells and Vice hints; v1 signature tells parked.
+- Adapt: `reads.ts` keeps evidence and reveals, logs by turn, counts unknown axes 50/50 for odds (6.7) and judges Locks.
+- Adapt: `game.ts` holds a run (Self 60, deck specs) and a battle instead of a table.
+- Adapt: hand scoring becomes Pressure (M1); the betting HUD becomes the Flow04 battle HUD (M3). Those UI files wait in `src/ui/battle/`, out of typecheck until M3.
+- Adapt: `useNewEvents` takes the event list as an argument, so UI hooks don't depend on the store shape.
+- Park: betting engine, side pots, equity, table session, fold/call/raise policy, strength posterior, v1 bots and debug script, in `src/core/legacy/`. Nothing imports it; it's out of typecheck, lint and tests; frozen `*V1.ts` copies keep it readable.
+- Delete: hold'em-only UI (betting action bar, bet sizing, read hand fan, table screen). Git history keeps them.
+- The old v1 save key (`jnt.save`) is cleared on load; v2 uses separate run and meta keys.
+
+## Plan against SPEC v2.1 and the Flow screens
+Conflicts in the current code, in the order I'll fix them:
+1. Combat is hold'em betting with a quota. Fix: battle core with dual-use cards, Cast vs Commit, Pressure, intents and counters (M1, M2).
+2. Sitters pick fold/call/raise from hand strength. Fix: PRESS/GUARD/PROBE policy from mask and state, J cycles, S/N habits, tilt Vice moves (M2).
+3. Insight resets on a pot win and multiplies payouts. Fix: Insight builds across turns and is spent by a Hand or Claim (M1).
+4. Mirror shards are lives. Fix: Self 60 carries across the run; Strain hits Guard first (M1, M3).
+5. Locking 3 letters gave a Trade. Fix: 3+ right letters = Read, 4 + Vice = Understood, wrong = 8 Strain and 10 Guard (M2, M3).
+6. Claims were a showdown option. Fix: face-down cards at a target, accept or Liar, Show or Double down (M1 math, M3 overlay).
+7. Table HUD (stakes plaque, betting bar, Read hand) becomes the Flow04 battle HUD; endings follow Flow06; tooltips follow Flow05 (M3).
+8. "Begin the Night" goes straight to the tutorial duel until the starter pick, map and Green Room land (M5, M6).
+Already matching, kept as is: RNG, evaluator, profiles, trait tells, dossier evidence and leaning, Liar formula, stage and art.
+

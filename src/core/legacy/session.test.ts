@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { makeBot, botStep, playTable } from '../bots';
-import { BALANCE } from '../content/balance';
-import { newGame } from '../game';
-import { insightAfterCall, insightAfterShowdownLoss, payout } from '../scoring';
+import { makeBot, botStep, playTable } from './bots';
+import { BALANCE } from './balanceV1';
+import { newGame } from './gameV1';
+import { insightAfterCall, insightAfterShowdownLoss, payout } from './scoring';
 import { setupTable, table } from './session';
 
 function t1(seed: number) {

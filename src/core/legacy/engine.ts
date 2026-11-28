@@ -1,5 +1,5 @@
-import type { Card } from '../cards';
-import { evaluate } from '../evaluator';
+import type { Card } from '../cards/playing';
+import { evaluate } from '../cards/evaluator';
 
 export type Street = 'preflop' | 'flop' | 'turn' | 'river';
 export const STREETS: Street[] = ['preflop', 'flop', 'turn', 'river'];

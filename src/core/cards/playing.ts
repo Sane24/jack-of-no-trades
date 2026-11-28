@@ -1,4 +1,4 @@
-import { type Rng, shuffle } from './rng';
+import { type Rng, shuffle } from '../rng';
 
 // A card is an int 0..51: rank = floor(c / 4) + 2 (2..14), suit = c % 4.
 export type Card = number;

@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { GameEvent } from '../core/game';
-import { useStore } from '../state/store';
 
 // calls `fn` once for each event that arrives after mount
-export function useNewEvents(fn: (e: GameEvent) => void): void {
-  const events = useStore((s) => s.game?.events);
+export function useNewEvents(events: GameEvent[] | undefined, fn: (e: GameEvent) => void): void {
   const seen = useRef<number | null>(null);
   const cb = useRef(fn);
   useEffect(() => {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Bucket } from '../content/balance';
+import type { Bucket } from './balanceV1';
 import { makeRng, next, pick } from '../rng';
-import { liarChance } from './liar';
+import { liarChance } from './liarV1';
 import { averagedPolicy, mix, priorPosterior, updateOnAction, updateOnSignature } from './odds';
 import { type PolicyCtx, bucketOf, entropy, policy, sample } from './policy';
-import { parseProfile } from './profile';
+import { parseProfile } from '../sitters/profile';
 
 const BUCKETS: Bucket[] = ['WEAK', 'MEDIUM', 'STRONG'];
 

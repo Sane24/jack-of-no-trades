@@ -1,11 +1,11 @@
-import { BALANCE } from './content/balance';
-import { READ_CARDS } from './content/cards';
+import { BALANCE } from './balanceV1';
+import { READ_CARDS } from './readCardsV1';
 import { equity } from './equity';
-import type { GameState } from './game';
-import { revealedCount } from './reads';
-import { type Rng, makeRng } from './rng';
-import { bucketOf, type Choice } from './sitters/policy';
-import { canAct, isLive, liveCount } from './table/engine';
+import type { GameState } from './gameV1';
+import { revealedCount } from './readsV1';
+import { type Rng, makeRng } from '../rng';
+import { bucketOf, type Choice } from './policy';
+import { canAct, isLive, liveCount } from './engine';
 import {
   JACK_SEAT,
   dealOn,
@@ -18,7 +18,7 @@ import {
   setPrediction,
   stepSitter,
   table,
-} from './table/session';
+} from './session';
 
 export type BotStyle = 'reader' | 'baseline';
 

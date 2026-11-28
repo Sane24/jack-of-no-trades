@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Card, parseCards, shuffledDeck } from '../cards';
+import { type Card, parseCards, shuffledDeck } from '../cards/playing';
 import { type Rng, chance, int, makeRng, pick } from '../rng';
 import {
   type Hand,

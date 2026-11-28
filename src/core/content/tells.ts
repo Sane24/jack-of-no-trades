@@ -1,94 +1,88 @@
+import type { Intent } from './balance';
 import type { Letter } from '../sitters/profile';
 
-// generic trait tells; {they} lines are written to fit anyone
+// Generic lines that fit anyone. "their/they" are swapped for the sitter's pronoun in the UI.
+
+export const INTENT_TELLS: Record<Intent, readonly string[]> = {
+  press: [
+    'leans in across the table',
+    'taps a chip, impatient',
+    'smiles a little too wide',
+    'pushes their chair closer',
+    'stops pretending to be polite',
+  ],
+  guard: [
+    'stacks chips into a little wall',
+    'folds their arms',
+    'sits back in the chair',
+    'pulls their cards in close',
+    'goes quiet and careful',
+  ],
+  probe: [
+    'watches your hands, not your face',
+    "asks a question that isn't small talk",
+    'goes very still',
+    'tilts their head, studying you',
+    'lets a silence hang to see what you do',
+  ],
+};
+
 export const TRAIT_TELLS: Record<Letter, readonly string[]> = {
-  E: [
-    'talks through the whole hand',
-    'laughs at their own joke',
-    'asks how your night is going',
-    'narrates every card as it lands',
-  ],
-  I: [
-    "hasn't said a word in three hands",
-    'keeps their eyes on their own cards',
-    'answers with a nod',
-    'sits very still between bets',
-  ],
+  E: ['talks through the whole turn', 'laughs at their own joke', 'asks how your night is going'],
+  I: ["hasn't said a word", 'keeps their eyes on the cards', 'answers with a nod'],
   S: [
     'stacks chips in neat towers by color',
-    'says the exact pot size out loud',
-    "watches the dealer's hands, not faces",
-    'checks their cards a second time',
+    'says the exact numbers out loud',
+    "notices the dealer's hands",
   ],
-  N: [
-    'stares past the table',
-    'says the cards feel lucky tonight',
-    'builds a story out of the flop',
-    'talks about a hand from years ago',
-  ],
-  T: [
-    'counts outs under their breath',
-    'checks the pot before acting',
-    'shrugs off a bad beat',
-    'asks how many chips you have left',
-  ],
-  F: [
-    'apologizes before betting',
-    'winces when someone else loses',
-    'compliments your play',
-    'thanks the dealer for every card',
-  ],
-  J: [
-    'acts the instant it is their turn',
-    'bets the same size every time',
-    'checks a pocket watch',
-    'squares the cards before folding',
-  ],
-  P: [
-    'changes their mind mid-bet',
-    'doodles on a napkin between hands',
-    'bets odd, uneven amounts',
-    'wanders off topic mid-hand',
-  ],
+  N: ['stares past the table', 'says the cards feel lucky tonight', 'turns the hand into a story'],
+  T: ['counts under their breath', 'checks the math before acting', 'shrugs off a bad loss'],
+  F: ['apologizes before acting', 'winces when someone else loses', 'compliments your play'],
+  J: ["acts the instant it's their turn", 'does the same thing, same way', 'checks a pocket watch'],
+  P: ['changes their mind halfway', 'doodles on a napkin', 'does something odd and uneven'],
 };
 
 export const VICE_HINTS: readonly string[] = [
   '',
-  'glares at the dealer over a misdeal',
+  'glares at a misdeal',
   'offers you a cup of tea',
   'fixes their hair in the window',
-  'watches the biggest stack all night',
+  'watches whoever is winning',
   'counts their chips twice',
-  'flinches when someone shoves',
+  'flinches at a sudden noise',
   'orders another round, then another',
-  'slams chips down hard',
-  'asks if we can just check it down',
+  'slams a chip down hard',
+  'asks if we can just call it a draw',
 ];
 
-// what a tilted sitter looks like, one line per vice
-export const TILT_LINES: readonly string[] = [
-  '',
-  'is seething and wants your chips',
-  'will call anything to prove a point',
-  'is putting on a show',
-  'cannot stand someone else winning',
-  'will not let go of a single chip',
-  'is rattled and ready to run',
-  'has to see every card',
-  'is betting like there is no tomorrow',
-  'just wants it to be over',
+export const VICE_MOVES: readonly { name: string; text: string }[] = [
+  { name: '', text: '' },
+  { name: 'Lash out', text: 'Strain twice their PRESS. Drops all Guard.' },
+  { name: 'Prove it', text: 'PRESS every turn. Takes +50% Pressure.' },
+  { name: 'Save face', text: 'Their tells lie this turn.' },
+  { name: 'Covet', text: 'Steals 2 Insight.' },
+  { name: 'Hoard', text: 'GUARD twice over every turn. Never PRESS.' },
+  { name: 'Panic', text: 'GUARD, and lose 5% Composure each turn.' },
+  { name: 'Binge', text: 'A random move at double value.' },
+  { name: 'Escalate', text: 'PRESS twice over. Takes +25% Pressure.' },
+  { name: 'Shut down', text: 'Skips every other turn.' },
 ];
 
-// what sets each Vice off, and what it does once tilted (dossier copy)
 export const VICE_TRIGGERS: readonly string[] = [
   '',
-  'Tilts when anyone at the table is called a liar. Then raises you hard.',
-  'Tilts when you beat them at showdown. Then calls nearly everything.',
-  'Tilts when they lose a showdown. Then bluff-raises to save face.',
-  'Tilts when someone else wins a big pot. Then raises to catch up.',
-  'Tilts once a third of their stack is in. Then never folds.',
-  'Tilts facing a pot-sized bet or a shove. Then folds to almost anything.',
-  'Tilts after folding preflop twice in a row. Then calls to see cards.',
-  'Tilts when re-raised. Then raises big, sometimes all-in.',
-  'Tilts facing a raise three times the bet. Then just calls, never raises.',
+  'You get caught lying, or play a Trick on them.',
+  'You let their gift card go to the discard.',
+  'A Hand breaks their Guard.',
+  'You gain 3 or more Insight in one turn.',
+  'They lose all their Guard.',
+  'You deal 50 or more Pressure in one Hand.',
+  'You play no Hand for 2 turns.',
+  'You counter their PRESS.',
+  'You cast 3 or more abilities in one turn.',
 ];
+
+export const INTENT_WORD: Record<Intent, string> = {
+  press: 'PRESS',
+  guard: 'GUARD',
+  probe: 'PROBE',
+};

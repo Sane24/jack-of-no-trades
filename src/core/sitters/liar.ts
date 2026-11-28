@@ -3,8 +3,8 @@ import type { Profile } from './profile';
 
 export interface LiarCtx {
   suspicion: number;
-  tilted: boolean;
   impossible: boolean;
+  claimBase: number; // base Pressure of the declared hand
   mult: number; // product of card and Trade modifiers (Poker Face, Painter, Preacher)
   blocked: boolean; // e.g. Halo Effect on an F sitter
 }
@@ -21,6 +21,7 @@ export function liarChance(p: Profile, ctx: LiarCtx): number {
   if (p.jp === 'J') x += L.judger;
   x += L.perSuspicion * ctx.suspicion;
   if (p.vice === 1) x += L.wrath;
+  if (ctx.claimBase >= L.bigClaimBase) x += L.bigClaim;
   x *= ctx.mult;
   return Math.max(L.min, Math.min(L.max, x));
 }
