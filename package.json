@@ -17,7 +17,7 @@
     "test:watch": "vitest",
     "sim": "tsx scripts/sim.ts",
     "check": "npm run typecheck && npm run lint && npm test",
-    "debug:hand": "tsx scripts/debug-hand.ts"
+    "debug:duel": "tsx scripts/debug-duel.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.0",

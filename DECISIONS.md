@@ -62,3 +62,16 @@ Already matching, kept as is: RNG, evaluator, profiles, trait tells, dossier evi
 - Claims get no Resonance, since the cards are face down.
 - Gift cards are one-time: cast, committed or discarded, they leave play for the battle.
 - A Claim is true when the real hand is at least the declared category.
+- Predictions can be set or changed any time during Jack's turn; they lock in at End Turn.
+- PROBE steals 1 Insight when Jack has 2 or more; at 1 it Exposes one card of his next draw.
+- A sitter's Guard lasts until their next action; Jack's Guard clears at the start of his turn.
+- Vice moves can't be predicted: tilting mid-turn turns that turn's action into the Vice move and clears the call. Vanity is the exception: it acts normally but its tells lie.
+- Sloth's shut down skips its first tilted turn and guards on the other.
+- Confirmation Bias adds +1 to the next right call (+2 on a normal sitter, +3 on a Read one).
+- A sitter Exposed by a true claim shows Jack its next intent for sure.
+- A Hand or Claim spends Insight even when the claim is caught.
+- Fear tilts every Fear sitter at the table when any Hand deals 50+; being caught lying tilts every Wrath sitter.
+- The odds widget guesses a J sitter's cycle from its move three turns ago.
+- Mirror Them on a PROBE shows the sitter's intent this turn.
+- Lock fills in revealed letters automatically; under 3 letters it is refused without spending Nerve.
+- Hands and Claims record their score before the break is checked, so the hit animates before "Broken".

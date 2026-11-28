@@ -135,4 +135,5 @@ export interface Battle {
   lastScore: ScoreView | null;
   results: FoeResult[];
   stats: BattleStats;
+  exposeNext: number; // cards to Expose when Jack next draws (PROBE)
 }
