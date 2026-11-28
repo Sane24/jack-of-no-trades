@@ -1,9 +1,14 @@
 import { create } from 'zustand';
+import { startBattle } from '../core/battle/battle';
+import { type GameState, newGame } from '../core/game';
+import { deserialize, serialize } from '../core/run/save';
+import { randomSeed } from '../core/rng';
 
 const SETTINGS_KEY = 'jnt.settings';
+const RUN_KEY = 'jnt.run';
 const OLD_V1_SAVE = 'jnt.save';
 
-export type Screen = 'title';
+export type Screen = 'title' | 'battle';
 export type AnimSpeed = 1 | 2 | 0; // 0 = instant
 
 export interface Settings {
@@ -54,26 +59,118 @@ function loadSettings(): Settings {
 writeStorage(OLD_V1_SAVE, null);
 
 export interface UiState {
+  focus: string | null; // focused sitter id
+  dossier: string | null;
+  targeting: { uid: number } | null; // a card waiting for a sitter
+  provoke: { uid: number; targetId: string } | null;
+  claimPicker: boolean;
+  handTarget: string | null;
+  selected: number | null; // keyboard-selected card uid
+  pileView: 'draw' | 'discard' | null;
+  dev: boolean;
   settings: boolean;
+  revealAll: boolean;
+  forceLiar: boolean; // dev: sitters call every claim
+  hoverFoe: string | null;
+}
+
+const UI0: UiState = {
+  focus: null,
+  dossier: null,
+  targeting: null,
+  provoke: null,
+  claimPicker: false,
+  handTarget: null,
+  selected: null,
+  pileView: null,
+  dev: false,
+  settings: false,
+  revealAll: false,
+  forceLiar: false,
+  hoverFoe: null,
+};
+
+function saveLabel(g: GameState | null): string | null {
+  if (!g?.battle) return null;
+  const b = g.battle;
+  if (b.phase === 'lost') return null;
+  if (g.reward?.picked) return null;
+  return `SPREAD I · ${b.name.toUpperCase()} · TURN ${b.turn}`;
+}
+
+function persist(g: GameState | null): void {
+  if (!g || g.run.self <= 0 || g.battle?.phase === 'lost' || g.reward?.picked) {
+    writeStorage(RUN_KEY, null);
+    return;
+  }
+  writeStorage(RUN_KEY, serialize(g, Date.now()));
 }
 
 interface Store {
   screen: Screen;
+  game: GameState | null;
+  runKey: number;
   ui: UiState;
   settings: Settings;
+  savedLabel: string | null;
+  act: (fn: (g: GameState) => unknown) => void;
+  newRun: (seed?: number) => void;
+  continueRun: () => void;
+  toTitle: () => void;
   setUi: (patch: Partial<UiState>) => void;
   setSettings: (patch: Partial<Settings>) => void;
+  seeTip: (id: string) => void;
+}
+
+export function tutorialSetup(g: GameState): void {
+  startBattle(g, { kind: 'duel', name: 'IV Past', foes: ['penhallow'], tutorial: true });
 }
 
 export const useStore = create<Store>((set, get) => ({
   screen: 'title',
-  ui: { settings: false },
+  game: null,
+  runKey: 0,
+  ui: UI0,
   settings: loadSettings(),
+  savedLabel: saveLabel(deserialize(readStorage(RUN_KEY))),
+
+  // run a core intent on a copy, so React sees a new state and the core stays pure
+  act: (fn) => {
+    const g = get().game;
+    if (!g) return;
+    const next = structuredClone(g);
+    fn(next);
+    persist(next);
+    set({ game: next, savedLabel: saveLabel(next) });
+  },
+
+  newRun: (seed) => {
+    const g = newGame(seed ?? randomSeed());
+    tutorialSetup(g);
+    persist(g);
+    set({ game: g, screen: 'battle', ui: UI0, savedLabel: saveLabel(g), runKey: get().runKey + 1 });
+  },
+
+  continueRun: () => {
+    const g = deserialize(readStorage(RUN_KEY));
+    if (!g) return;
+    set({ game: g, screen: 'battle', ui: UI0, runKey: get().runKey + 1 });
+  },
+
+  toTitle: () => set({ screen: 'title', ui: UI0, savedLabel: saveLabel(get().game) }),
+
   setUi: (patch) => set({ ui: { ...get().ui, ...patch } }),
+
   setSettings: (patch) => {
     const settings = { ...get().settings, ...patch };
     writeStorage(SETTINGS_KEY, JSON.stringify(settings));
     set({ settings });
+  },
+
+  seeTip: (id) => {
+    const s = get().settings;
+    if (s.seenTips.includes(id)) return;
+    get().setSettings({ seenTips: [...s.seenTips, id] });
   },
 }));
 

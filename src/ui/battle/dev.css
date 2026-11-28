@@ -66,3 +66,14 @@
   margin-top: 6px;
   color: var(--muted);
 }
+
+.dev select {
+  flex: 1;
+  min-height: 30px;
+  border: 1px solid #4a3b22;
+  border-radius: 5px;
+  background: #1a1516;
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}

@@ -1,33 +1,27 @@
 import { useState } from 'react';
-import { botStep, makeBot } from '../../core/bots';
-import { READ_CARDS, REWARD_POOL, STARTING_DECK } from '../../core/content/cards';
+import { CARD_DEFS } from '../../core/content/cards';
 import { sitterDef } from '../../core/content/sitters';
-import { BALANCE } from '../../core/content/balance';
+import { INTENT_WORD } from '../../core/content/tells';
+import { battle, tilt } from '../../core/battle/battle';
+import { botTurn } from '../../core/battle/bot';
+import type { Battle } from '../../core/battle/types';
 import type { GameState } from '../../core/game';
 import { ROMAN, typeCode } from '../../core/sitters/profile';
-import { tilt } from '../../core/table/session';
 import { useStore } from '../../state/store';
 import './dev.css';
 
-export function DevPanel({ g }: { g: GameState }) {
+export function DevPanel({ g, b }: { g: GameState; b: Battle }) {
   const act = useStore((s) => s.act);
   const ui = useStore((s) => s.ui);
   const setUi = useStore((s) => s.setUi);
   const newRun = useStore((s) => s.newRun);
   const [seedText, setSeedText] = useState(String(g.seed));
-  const t = g.table!;
+  const [cardId, setCardId] = useState('coldRead');
 
-  const autoplay = (all: boolean) =>
+  const give = () =>
     act((gg) => {
-      const bot = makeBot('reader', gg.seed + gg.table!.handNo);
-      const start = gg.table!.handNo;
-      let n = 0;
-      while (n++ < 3000) {
-        const tt = gg.table!;
-        if (tt.phase === 'over') break;
-        if (!all && tt.phase === 'handover' && tt.handNo >= start) break;
-        botStep(gg, bot);
-      }
+      const bb = battle(gg);
+      bb.piles.hand.push({ def: cardId, rank: 9, suit: 0, uid: bb.nextUid++ });
     });
 
   return (
@@ -59,82 +53,108 @@ export function DevPanel({ g }: { g: GameState }) {
           checked={ui.revealAll}
           onChange={(e) => setUi({ revealAll: e.target.checked })}
         />
-        Reveal profiles, strength and true odds
+        Reveal masks, intents and policy weights
+      </label>
+      <label className="dev-row">
+        <input
+          type="checkbox"
+          checked={ui.forceLiar}
+          onChange={(e) => setUi({ forceLiar: e.target.checked })}
+        />
+        Sitters call Liar on every claim
       </label>
       <div className="dev-sub">SITTERS</div>
-      {t.sitters.map((s) => (
-        <div className="dev-row" key={s.id}>
+      {b.foes.map((f) => (
+        <div className="dev-row" key={f.id}>
           <span>
-            {sitterDef(s.id).short}: {typeCode(s.profile)} {ROMAN[s.profile.vice]}{' '}
-            {s.strength ? `${s.strength.bucket} ${s.strength.equity.toFixed(2)}` : ''}
+            {sitterDef(f.id).short}: {typeCode(f.profile)} {ROMAN[f.profile.vice]} ·{' '}
+            {f.viceMove ? 'VICE' : INTENT_WORD[f.intent]} · {f.composure}
           </span>
           <button
             type="button"
             onClick={() =>
-              act((gg) => {
-                const x = gg.table!.sitters.find((y) => y.id === s.id)!;
-                tilt(gg, x);
-              })
+              act((gg) =>
+                tilt(
+                  gg,
+                  battle(gg).foes.find((x) => x.id === f.id)!,
+                ),
+              )
             }
           >
             Tilt
           </button>
         </div>
       ))}
-      <div className="dev-sub">GIVE</div>
+      <div className="dev-sub">SET</div>
       <div className="dev-grid">
+        <button type="button" onClick={() => act((gg) => void (battle(gg).insight += 1))}>
+          +1 Insight
+        </button>
+        <button type="button" onClick={() => act((gg) => void (battle(gg).nerve += 1))}>
+          +1 Nerve
+        </button>
         <button
           type="button"
           onClick={() =>
-            act((gg) => void (gg.run.shards = Math.min(BALANCE.mirror.max, gg.run.shards + 1)))
+            act((gg) => void (gg.run.self = Math.min(gg.run.maxSelf, gg.run.self + 10)))
           }
         >
-          +1 shard
+          +10 Self
         </button>
         <button
           type="button"
-          onClick={() => act((gg) => void (gg.run.shards = Math.max(0, gg.run.shards - 1)))}
+          onClick={() => act((gg) => void (gg.run.self = Math.max(1, gg.run.self - 10)))}
         >
-          -1 shard
-        </button>
-        <button type="button" onClick={() => act((gg) => void (gg.table!.nerve += 1))}>
-          +1 Nerve
-        </button>
-        <button type="button" onClick={() => act((gg) => void (gg.table!.insight += 1))}>
-          +1 Insight
-        </button>
-        <button type="button" onClick={() => act((gg) => void (gg.table!.score += 100))}>
-          +100 score
+          -10 Self
         </button>
         <button type="button" onClick={() => act((gg) => void (gg.run.coin += 5))}>
           +5 coin
         </button>
+        <button
+          type="button"
+          onClick={() => act((gg) => void (gg.run.arcana = ['m18', ...gg.run.arcana].slice(0, 2)))}
+        >
+          Give The Moon
+        </button>
       </div>
-      <div className="dev-sub">ADD READ CARD TO HAND</div>
-      <div className="dev-grid">
-        {[...new Set([...STARTING_DECK, ...REWARD_POOL])]
-          .filter((id) => STARTING_DECK.includes(id))
-          .map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => act((gg) => void gg.table!.readHand.push(id))}
-            >
-              {READ_CARDS[id].name.replace(' Statement', '')}
-            </button>
+      <div className="dev-sub">GIVE A CARD</div>
+      <div className="dev-row">
+        <select
+          value={cardId}
+          onChange={(e) => setCardId(e.target.value)}
+          aria-label="Card to give"
+        >
+          {Object.values(CARD_DEFS).map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
           ))}
+        </select>
+        <button type="button" onClick={give}>
+          Give
+        </button>
       </div>
       <div className="dev-sub">BOT</div>
       <div className="dev-grid">
-        <button type="button" onClick={() => autoplay(false)}>
-          Autoplay hand
+        <button type="button" onClick={() => act((gg) => void botTurn(gg, 'reader'))}>
+          Reader turn
         </button>
-        <button type="button" onClick={() => autoplay(true)}>
-          Autoplay table
+        <button type="button" onClick={() => act((gg) => void botTurn(gg, 'brawler'))}>
+          Brawler turn
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            act((gg) => {
+              for (const f of battle(gg).foes) f.composure = Math.min(f.composure, 1);
+            })
+          }
+        >
+          Composure 1
         </button>
       </div>
       <div className="dev-foot">
-        Phase {t.phase} · hand {t.handNo} · coin {g.run.coin}
+        Phase {b.phase} · turn {b.turn} · coin {g.run.coin} · deck {g.run.deck.length}
       </div>
     </aside>
   );

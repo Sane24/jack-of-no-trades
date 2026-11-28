@@ -54,12 +54,12 @@ function plan(g: GameState, id: string, intent: Intent): void {
 }
 
 describe('tutorial duel setup', () => {
-  it('Penhallow is ISFJ, Pride, 90 Composure; Jack starts with Self 60, Insight 1, Nerve 3, 5 cards', () => {
+  it('Penhallow is ISFJ, Pride, tutorial Composure; Jack starts with Self 60, Insight 1, Nerve 3, 5 cards', () => {
     const g = duel();
     const b = battle(g);
     const f = b.foes[0];
     expect(f.profile).toMatchObject({ ei: 'I', sn: 'S', tf: 'F', jp: 'J', vice: 2 });
-    expect(f.composure).toBe(90);
+    expect(f.composure).toBe(BALANCE.tutorial.composure);
     expect(g.run.self).toBe(60);
     expect(b.insight).toBe(1);
     expect(b.nerve).toBe(3);
@@ -342,7 +342,7 @@ describe('Claims', () => {
     const b = battle(g);
     const f = foeById(b, 'penhallow');
     placeClaim(g, TRIPS, undefined, false);
-    expect(f.composure).toBe(90 - claimPressure(TRIPS, 3, 1));
+    expect(f.composure).toBe(BALANCE.tutorial.composure - claimPressure(TRIPS, 3, 1));
     expect(b.insight).toBe(1);
     expect(b.phase).toBe('player');
   });
@@ -357,7 +357,7 @@ describe('Claims', () => {
     placeClaim(g, PAIR, undefined, true);
     expect(battle(g).phase).toBe('liar');
     resolveLiar(g, 'show');
-    expect(f.composure).toBe(90 - claimPressure(PAIR, 2, 1) * 2);
+    expect(f.composure).toBe(BALANCE.tutorial.composure - claimPressure(PAIR, 2, 1) * 2);
     expect(f.guard).toBe(10);
     expect(f.fx.seeNext).toBe(true);
   });
@@ -383,7 +383,9 @@ describe('Claims', () => {
     placeClaim(g, PAIR, undefined, true);
     resolveLiar(g, 'double', false);
     const b = battle(g);
-    expect(foeById(b, 'penhallow').composure).toBe(90 - claimPressure(PAIR, 2, 1));
+    expect(foeById(b, 'penhallow').composure).toBe(
+      BALANCE.tutorial.composure - claimPressure(PAIR, 2, 1),
+    );
     expect(b.insight).toBe(1 + BALANCE.claims.backOffInsight);
   });
 
@@ -401,7 +403,9 @@ describe('Claims', () => {
     ]);
     placeClaim(h, PAIR, undefined, true);
     resolveLiar(h, 'double', true);
-    expect(foeById(battle(h), 'penhallow').composure).toBe(90 - claimPressure(PAIR, 2, 1) * 3);
+    expect(foeById(battle(h), 'penhallow').composure).toBe(
+      BALANCE.tutorial.composure - claimPressure(PAIR, 2, 1) * 3,
+    );
   });
 
   it('The Moon makes the claim stand and is used up', () => {
@@ -414,7 +418,9 @@ describe('Claims', () => {
     resolveLiar(g, 'moon');
     expect(g.run.arcana).toEqual([]);
     expect(g.run.self).toBe(60);
-    expect(foeById(battle(g), 'penhallow').composure).toBe(90 - claimPressure(FULL_HOUSE, 2, 1));
+    expect(foeById(battle(g), 'penhallow').composure).toBe(
+      BALANCE.tutorial.composure - claimPressure(FULL_HOUSE, 2, 1),
+    );
   });
 });
 

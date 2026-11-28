@@ -88,7 +88,7 @@ export const BALANCE = {
   } as Record<Tier, TierStats>,
 
   tutorial: {
-    composure: 90,
+    composure: 120,
     press: 6,
     guard: 6,
     giftTurn: 2, // Penhallow slips her gift card in at the start of this turn

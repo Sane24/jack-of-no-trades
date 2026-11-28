@@ -75,3 +75,11 @@ Already matching, kept as is: RNG, evaluator, profiles, trait tells, dossier evi
 - Mirror Them on a PROBE shows the sitter's intent this turn.
 - Lock fills in revealed letters automatically; under 3 letters it is refused without spending Nerve.
 - Hands and Claims record their score before the break is checked, so the hit animates before "Broken".
+- Impossible claims use the 0.95 call chance from 6.6 (section 5.5 says "always"); 1 in 20 still slips through.
+- Picking or skipping the reward card ends the M3 slice and clears the run save; the map takes over in M5.
+- Tutorial Penhallow has 120 Composure (top of the duel range). At 90 both bots broke her in 3 to 4 turns, before reading could matter.
+- M3 tutorial duel, 400 seeds: reader bot wins 100% in 4.5 turns (loses 4.8 Self), brawler wins 100% in 5.3 turns (loses 16.2 Self). Neither bot Understands yet; tuning toward the 30% Understand target is M7.
+- The screen shake toggles a class instead of remounting the battle screen, so banners, pops and the score count-up survive a hit.
+- Commit has three ways in: drag the card up, shift-click it, or the hover tab above it (keyboard: number key then H).
+- Penhallow's place card sits higher in a duel (y 336) so the committed cards and the preview plaques fit under it on the felt.
+- The reward screen is a stub for M3: Flow06 layout, coin and Trade applied, card pick works, then back to the title.

@@ -1,114 +1,140 @@
 import { useState } from 'react';
 import { BALANCE } from '../../core/content/balance';
+import { TRADES } from '../../core/content/trades';
+import { SUIT_COLORS } from '../../core/cards/playing';
+import type { Battle } from '../../core/battle/types';
 import type { GameState } from '../../core/game';
-import { isLive } from '../../core/table/engine';
-import { JACK_SEAT, type TableState } from '../../core/table/session';
-import { Mirror } from '../art/Mirror';
+import { SelfMirror } from '../art/Mirror';
 import { useNewEvents } from '../hooks';
-import { fmt } from '../text';
 
-export function ScoreHud({ t }: { t: TableState }) {
-  const h = t.hand;
-  const jack = h?.seats[JACK_SEAT];
-  const pot = h ? h.seats.reduce((a, s) => a + s.committed, 0) : 0;
-  const stakes = jack && isLive(jack) ? pot - jack.committed : 0;
+export function TopLeft({ g, b }: { g: GameState; b: Battle }) {
   const [bump, setBump] = useState(0);
-  useNewEvents((e) => {
-    if (e.type === 'call' || e.type === 'insight') setBump((b) => b + 1);
+  useNewEvents(g.events, (e) => {
+    if (e.type === 'insight' || e.type === 'call') setBump((x) => x + 1);
   });
-  const progress = Math.min(1, t.score / t.spec.quota);
+  const maxNerve = Math.max(BALANCE.turn.nerve, b.nerve);
   return (
-    <div className="hud-score" role="status" aria-label="Score">
-      <div className="hud-row">
-        <span>
-          NIGHT I · {t.spec.name.toUpperCase()} · HAND {Math.max(1, t.handNo)}/{t.spec.hands}
-        </span>
-        <span data-tip="Reach the quota to clear this table.">QUOTA {fmt(t.spec.quota)}</span>
-      </div>
-      <div className="plaques">
-        <span
-          className="plaque stakes"
-          data-tip="Stakes: what you would net if you won the pot right now."
-        >
-          <span className="pk">STAKES</span>
-          <span className="pn">{fmt(stakes)}</span>
-        </span>
-        <span className="times">×</span>
+    <div className="hud-tl" role="status" aria-label="Turn, Insight and Nerve">
+      <span className="hud-label">
+        SPREAD I · {b.name.toUpperCase()} · TURN {b.turn}
+      </span>
+      <div className="hud-tl-row">
         <span
           key={bump}
-          className={`plaque insight ${bump ? 'bump' : ''}`}
-          data-tip="Insight: +1 for each right call, -1 for each wrong one. It carries over until you win a pot."
+          className={`insight-plaque ${bump ? 'bump' : ''}`}
+          data-tip="Insight multiplies your Hands. Right calls build it across turns; a Hand or Claim spends it back to 1."
         >
-          <span className="pk">INSIGHT</span>
-          <span className="pn">{t.insight}</span>
+          <span className="k">INSIGHT</span>
+          <span className="v">{b.insight}</span>
         </span>
-        <span className="eq">= {fmt(stakes * t.insight)}</span>
-      </div>
-      <div
-        className={`progress ${t.quotaReached ? 'done' : ''}`}
-        aria-label={`Score ${t.score} of ${t.spec.quota}`}
-      >
-        <div style={{ width: `${progress * 100}%` }} />
-      </div>
-      <div className="hud-row">
-        <span>SCORE {fmt(t.score)}</span>
-        <span style={{ color: t.quotaReached ? 'var(--insight)' : undefined }}>
-          {t.quotaReached ? 'QUOTA MET' : `${fmt(Math.max(0, t.spec.quota - t.score))} TO GO`}
+        <span
+          style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+          data-tip="Nerve pays for abilities. It refills to 3 each turn."
+        >
+          <span className="hud-label">NERVE</span>
+          <svg
+            role="img"
+            aria-label={`Nerve ${b.nerve} of ${maxNerve}`}
+            width={21 * maxNerve}
+            height="16"
+          >
+            {Array.from({ length: maxNerve }, (_, i) =>
+              i < b.nerve ? (
+                <circle key={i} cx={8 + i * 21} cy="8" r="6.5" fill="#C9A24E" />
+              ) : (
+                <circle
+                  key={i}
+                  cx={8 + i * 21}
+                  cy="8"
+                  r="6"
+                  fill="none"
+                  stroke="#C9A24E"
+                  strokeWidth="1.5"
+                />
+              ),
+            )}
+          </svg>
         </span>
       </div>
     </div>
   );
 }
 
-export function ItemsHud({ g }: { g: GameState }) {
+export function TopRight({ g }: { g: GameState }) {
+  const trades = g.run.trades;
   return (
-    <div className="hud-right">
-      <div className="slot-group">
-        <span className="hud-label">Trades worn</span>
-        <div className="slots">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="slot-empty"
-              data-tip="Lock a correct read on a sitter to take their Trade."
+    <div className="hud-tr">
+      <div className="hud-col">
+        <span className="hud-label" style={{ fontSize: 10 }}>
+          TRADES
+        </span>
+        {trades.length === 0 && (
+          <span
+            className="trade-chip empty"
+            data-tip="Understand a sitter to take their Trade. Up to 3."
+          >
+            NONE YET
+          </span>
+        )}
+        {trades.map((code) => {
+          const t = TRADES[code];
+          return (
+            <span
+              key={code}
+              className="trade-chip"
+              style={{ borderTopColor: SUIT_COLORS[t.suit] }}
+              data-tip={`${code} ${t.name}: ${t.text}`}
             >
-              {g.run.trades[i] ?? 'EMPTY'}
-            </div>
-          ))}
-        </div>
+              <span className="code">{code}</span>
+              <span className="name">{t.name.replace('The ', '')}</span>
+            </span>
+          );
+        })}
       </div>
-      <div className="slot-group">
-        <span className="hud-label">Arcana</span>
-        <div className="slots">
-          {[0, 1].map((i) => (
-            <div key={i} className="slot-empty arcana" data-tip="One-use Major Arcana go here.">
-              {g.run.arcana[i] ? '' : '·'}
-            </div>
-          ))}
+      <div className="hud-col">
+        <span className="hud-label" style={{ fontSize: 10 }}>
+          ARCANA
+        </span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {[0, 1].map((i) => {
+            const a = g.run.arcana[i];
+            return a ? (
+              <img
+                key={i}
+                className="arcana-thumb"
+                src={`tarot/${a}.jpg`}
+                alt={`Arcana held: ${a}`}
+              />
+            ) : (
+              <span key={i} className="arcana-slot" data-tip="One-use Major Arcana go here." />
+            );
+          })}
         </div>
       </div>
     </div>
   );
 }
 
-export function MirrorHud({ g, t }: { g: GameState; t: TableState }) {
-  const jack = t.hand?.seats[JACK_SEAT];
+export function MirrorPanel({ g, b }: { g: GameState; b: Battle }) {
   return (
-    <div className="hud-mirror">
-      <span data-tip="Your mirror. Lose all six shards and Jack loses himself.">
-        <Mirror shards={g.run.shards} max={BALANCE.mirror.max} />
+    <div className="mirror-panel">
+      <span data-tip="Self: your health for the whole run. At 0 you lose yourself.">
+        <SelfMirror self={g.run.self} max={g.run.maxSelf} />
       </span>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 4 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 4 }}>
         <div className="stat">
-          <span className="hud-label">Mirror</span>
+          <span className="hud-label">Self</span>
           <span className="sv" style={{ fontSize: 26 }}>
-            {g.run.shards}/{BALANCE.mirror.max}
+            {g.run.self}/{g.run.maxSelf}
           </span>
         </div>
-        <div className="stat">
-          <span className="hud-label">Stack</span>
-          <span className="sv" style={{ fontSize: 20, color: 'var(--gilt-light)' }}>
-            {fmt(jack ? jack.stack : t.stacks[JACK_SEAT])}
+        <div
+          className="stat"
+          data-tip="Guard absorbs Strain first. It clears at the start of your turn."
+        >
+          <span className="hud-label">Guard</span>
+          <span className="sv" style={{ fontSize: 20, color: '#B9BEC7' }}>
+            {b.guard}
           </span>
         </div>
       </div>

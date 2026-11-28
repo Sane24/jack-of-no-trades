@@ -397,3 +397,32 @@
   gap: 8px;
   font-size: 18px;
 }
+
+button.ds-lt {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 40px;
+  min-height: 44px;
+}
+
+button.ds-lt.fixed {
+  cursor: default;
+  opacity: 1;
+}
+
+.ds-vice-select {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--gilt-deep);
+  background: #0e0b0c;
+  color: var(--bone);
+  font-family: var(--font-title);
+  font-size: 16px;
+}
+
+.ds-lock-note b {
+  color: var(--gilt-light);
+}
