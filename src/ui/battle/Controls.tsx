@@ -4,6 +4,8 @@ import { sitterDef } from '../../core/content/sitters';
 import {
   activeFoes,
   canBurnMoon,
+  challengeChance,
+  hasKeepsake,
   committedCards,
   endTurn,
   foeById,
@@ -17,6 +19,9 @@ import type { GameState } from '../../core/game';
 import { useStore } from '../../state/store';
 import { PlayingCard } from '../art/Cards';
 import { BattleCard } from './BattleCard';
+import { handTargetId } from './targets';
+import { CARD_DEFS } from '../../core/content/cards';
+import { pct } from '../text';
 
 export function Buttons({ b }: { b: Battle }) {
   const act = useStore((s) => s.act);
@@ -24,7 +29,8 @@ export function Buttons({ b }: { b: Battle }) {
   const setUi = useStore((s) => s.setUi);
   const mine = b.phase === 'player';
   const hasCards = b.committed.length > 0;
-  const target = ui.handTarget ?? activeFoes(b)[0]?.id;
+  const target = handTargetId(b, ui);
+  const mustAim = activeFoes(b).length > 1 && hasCards;
   return (
     <div className="bt-buttons">
       <button
@@ -32,7 +38,7 @@ export function Buttons({ b }: { b: Battle }) {
         className="btn btn-primary"
         disabled={!mine || !hasCards || b.turnFx.handPlayed}
         onClick={() => act((g) => playHand(g, target))}
-        data-tip="Play your committed cards as a poker Hand (P). Spends your Insight."
+        data-tip={`Play your committed cards as a poker Hand (P). Spends your Insight.${mustAim ? ` Aimed at ${sitterDef(target!).short}: click another place card to switch.` : ''}`}
       >
         Play Hand
       </button>
@@ -58,41 +64,67 @@ export function Buttons({ b }: { b: Battle }) {
   );
 }
 
-export function Piles({ b }: { b: Battle }) {
+export function Piles({ g, b }: { g: GameState; b: Battle }) {
   const setUi = useStore((s) => s.setUi);
+  const top = b.piles.draw.at(-1);
   return (
-    <div className="piles">
+    <>
+      {hasKeepsake(g, 'markedDeck') && top && (
+        <div
+          className="marked-top"
+          data-tip={`Marked Deck: your next draw is the ${CARD_DEFS[top.def].name}.`}
+        >
+          NEXT <PlayingCard card={(top.rank - 2) * 4 + top.suit} width={34} />{' '}
+          {CARD_DEFS[top.def].name.toUpperCase()}
+        </div>
+      )}
       <button
         type="button"
-        className="pile"
-        onClick={() => setUi({ pileView: 'draw' })}
-        aria-label={`Draw pile, ${b.piles.draw.length} cards`}
+        className="deck-btn"
+        onClick={() => setUi({ pileView: 'deck' })}
+        data-tip="Every card in your deck for this run."
       >
-        {b.piles.draw.length ? <span className="back" /> : <span className="empty" />}
-        DRAW {b.piles.draw.length}
+        DECK {g.run.deck.length}
       </button>
-      <button
-        type="button"
-        className="pile"
-        onClick={() => setUi({ pileView: 'discard' })}
-        aria-label={`Discard pile, ${b.piles.discard.length} cards`}
-      >
-        <span className="empty" />
-        DISCARD {b.piles.discard.length}
-      </button>
-    </div>
+      <div className="piles">
+        <button
+          type="button"
+          className="pile"
+          onClick={() => setUi({ pileView: 'draw' })}
+          aria-label={`Draw pile, ${b.piles.draw.length} cards`}
+        >
+          {b.piles.draw.length ? <span className="back" /> : <span className="empty" />}
+          DRAW {b.piles.draw.length}
+        </button>
+        <button
+          type="button"
+          className="pile"
+          onClick={() => setUi({ pileView: 'discard' })}
+          aria-label={`Discard pile, ${b.piles.discard.length} cards`}
+        >
+          <span className="empty" />
+          DISCARD {b.piles.discard.length}
+        </button>
+      </div>
+    </>
   );
 }
 
-export function PileView({ b }: { b: Battle }) {
+export function PileView({ g, b }: { g: GameState; b: Battle }) {
   const ui = useStore((s) => s.ui);
   const setUi = useStore((s) => s.setUi);
   if (!ui.pileView) return null;
+  const byName = (x: { def: string; rank: number }, y: { def: string; rank: number }) =>
+    x.def.localeCompare(y.def) || x.rank - y.rank;
   // the draw pile is shown sorted so it doesn't give away the order
   const cards =
     ui.pileView === 'draw'
-      ? [...b.piles.draw].sort((x, y) => x.def.localeCompare(y.def) || x.rank - y.rank)
-      : b.piles.discard;
+      ? [...b.piles.draw].sort(byName)
+      : ui.pileView === 'deck'
+        ? [...g.run.deck].sort(byName).map((c, i) => ({ ...c, uid: -1 - i }))
+        : b.piles.discard;
+  const title =
+    ui.pileView === 'draw' ? 'Draw pile' : ui.pileView === 'deck' ? 'Your deck' : 'Discard pile';
   return (
     <div
       className="overlay"
@@ -102,7 +134,7 @@ export function PileView({ b }: { b: Battle }) {
     >
       <div className="pile-view" onClick={(e) => e.stopPropagation()}>
         <h3>
-          {ui.pileView === 'draw' ? 'Draw pile' : 'Discard pile'} · {cards.length}
+          {title} · {cards.length}
         </h3>
         {cards.length === 0 && <p style={{ color: 'var(--bone-faint)', fontSize: 18 }}>Empty.</p>}
         {cards.map((c) => (
@@ -118,15 +150,19 @@ export function PileView({ b }: { b: Battle }) {
   );
 }
 
-export function ClaimPicker({ b }: { b: Battle }) {
+export function ClaimPicker({ g, b }: { g: GameState; b: Battle }) {
   const act = useStore((s) => s.act);
   const ui = useStore((s) => s.ui);
   const setUi = useStore((s) => s.setUi);
   if (!ui.claimPicker || b.phase !== 'player') return null;
   const cards = committedCards(b);
   const real = readHand(cards).category;
-  const target = ui.handTarget ?? activeFoes(b)[0]?.id;
+  const target = handTargetId(b, ui);
   const name = target ? sitterDef(target).short : '';
+  const foe = b.foes.find((f) => f.id === target);
+  // exact odds only once you've read them; before that it would give their mask away
+  const showOdds = !!foe && (foe.read || foe.status === 'understood');
+  const painter = g.run.trades.includes('ISFP');
   const choose = (cat: number) => {
     setUi({ claimPicker: false });
     act((g) => placeClaim(g, cat, target, ui.forceLiar ? true : undefined));
@@ -137,6 +173,10 @@ export function ClaimPicker({ b }: { b: Battle }) {
       <p>
         {cards.length} card{cards.length > 1 ? 's' : ''} face down. Only you know it's really{' '}
         {CATEGORY_NAMES[real].toLowerCase()}. If they accept, it scores as declared.
+        {painter ? ' ISFP The Painter: they challenge 30% less.' : ''}
+        {foe && foe.suspicion
+          ? ` ${name} has caught you ${foe.suspicion} time${foe.suspicion > 1 ? 's' : ''}.`
+          : ''}
       </p>
       {CATEGORY_NAMES.map((label, cat) => {
         const impossible = cards.length < CARDS_NEEDED[cat];
@@ -151,7 +191,10 @@ export function ClaimPicker({ b }: { b: Battle }) {
             {label}
             <small>
               BASE {handBase(cat)} ·{' '}
-              {impossible ? 'IMPOSSIBLE, ALWAYS CALLED' : truthful ? 'TRUE' : 'A BLUFF'}
+              {impossible ? 'IMPOSSIBLE, ALMOST ALWAYS CALLED' : truthful ? 'TRUE' : 'A BLUFF'}
+              {showOdds && foe
+                ? ` · CALLED ${pct(challengeChance(g, foe, cat, cards.length))}`
+                : ''}
             </small>
           </button>
         );

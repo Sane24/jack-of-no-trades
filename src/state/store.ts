@@ -66,7 +66,9 @@ export interface UiState {
   claimPicker: boolean;
   handTarget: string | null;
   selected: number | null; // keyboard-selected card uid
-  pileView: 'draw' | 'discard' | null;
+  pileView: 'draw' | 'discard' | 'deck' | null;
+  arcanaOpen: string | null;
+  magician: { uid: number | null } | null; // The Magician: pick a card, then a rank
   dev: boolean;
   settings: boolean;
   revealAll: boolean;
@@ -83,6 +85,8 @@ const UI0: UiState = {
   handTarget: null,
   selected: null,
   pileView: null,
+  arcanaOpen: null,
+  magician: null,
   dev: false,
   settings: false,
   revealAll: false,
@@ -93,13 +97,12 @@ const UI0: UiState = {
 function saveLabel(g: GameState | null): string | null {
   if (!g?.battle) return null;
   const b = g.battle;
-  if (b.phase === 'lost') return null;
-  if (g.reward?.picked) return null;
+  if (b.phase === 'lost' || g.run.self <= 0) return null;
   return `SPREAD I · ${b.name.toUpperCase()} · TURN ${b.turn}`;
 }
 
 function persist(g: GameState | null): void {
-  if (!g || g.run.self <= 0 || g.battle?.phase === 'lost' || g.reward?.picked) {
+  if (!g || g.run.self <= 0 || g.battle?.phase === 'lost') {
     writeStorage(RUN_KEY, null);
     return;
   }

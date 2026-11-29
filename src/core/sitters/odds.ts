@@ -4,7 +4,10 @@ import { type IntentCtx, type IntentProbs, intentPolicy } from './intent';
 import { AXES, POLES, allTypes } from './profile';
 
 // what Jack can see about the sitter's state when guessing
-export type OddsCtx = Omit<IntentCtx, 'cycleNext'> & { history: readonly Intent[] };
+export type OddsCtx = Omit<IntentCtx, 'cycleNext'> & {
+  history: readonly Intent[];
+  cycleKnown?: Intent | null; // The Clockmaker: the real next step of a J cycle
+};
 
 // a J sitter repeats its 3-step cycle, so the best guess is what they did three turns ago
 export function guessCycle(history: readonly Intent[]): Intent | null {
@@ -14,7 +17,7 @@ export function guessCycle(history: readonly Intent[]): Intent | null {
 // policy averaged over every mask Jack can't rule out (unknown axes 50/50)
 export function averagedIntent(k: Knowledge, ctx: OddsCtx): IntentProbs {
   const acc: IntentProbs = { press: 0, guard: 0, probe: 0 };
-  const cycleNext = guessCycle(ctx.history);
+  const cycleNext = ctx.cycleKnown ?? guessCycle(ctx.history);
   for (const t of allTypes()) {
     let w = 1;
     for (const a of AXES) w *= t[a] === POLES[a][0] ? k.axisP[a] : 1 - k.axisP[a];

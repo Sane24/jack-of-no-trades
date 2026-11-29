@@ -158,6 +158,37 @@ export const BALANCE = {
     eavesdropKeep: 3,
   },
 
+  trades: {
+    slots: 3,
+    admiralMult: 1.25,
+    admiralBelow: 0.5,
+    showmanTells: 1.5,
+    governessHeal: 2,
+    preacherHeal: 10,
+    painterMult: 0.7,
+    prizefighterInsight: 2,
+    buskerNerve: 1,
+    poetInsight: 1,
+    cartographerLeanAt: 1,
+    clockmakerSeen: 6, // actions watched before a J cycle shows (twice around)
+  },
+
+  arcana: {
+    slots: 2,
+    starHeal: 15,
+    hangedInsight: 2,
+    wheelDraw: 5,
+  },
+
+  keepsakes: {
+    thimbleNerve: 1,
+    pennyInsight: 2,
+  },
+
+  gifts: {
+    callingCardNerve: 1,
+  },
+
   rewards: {
     breakCoin: 12,
     understandCoin: 6,

@@ -16,8 +16,14 @@ export interface IntentTell {
 }
 
 // one line hinting at this turn's intent; I masks sometimes say nothing
-export function rollIntentTell(r: Rng, p: Profile, intent: Intent, forceLie = false): IntentTell {
-  if (p.ei === 'I' && !chance(r, T.intentShowI)) {
+export function rollIntentTell(
+  r: Rng,
+  p: Profile,
+  intent: Intent,
+  forceLie = false,
+  showMult = 1,
+): IntentTell {
+  if (p.ei === 'I' && !chance(r, Math.min(1, T.intentShowI * showMult))) {
     return { says: null, honest: true, line: 'says nothing' };
   }
   const honest = !forceLie && chance(r, intentHonesty(p));

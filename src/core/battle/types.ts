@@ -94,6 +94,15 @@ export interface TurnFx {
   insightGained: number;
   handPlayed: boolean;
   haloEffect: boolean;
+  skipped: boolean; // The Hanged Man: no casts, Hands or Claims this turn
+}
+
+// once-per-battle effects from Trades and Keepsakes
+export interface OnceUsed {
+  barrister: boolean;
+  magistrate: boolean;
+  veil: boolean;
+  monocle: boolean;
 }
 
 export interface BattleStats {
@@ -136,4 +145,5 @@ export interface Battle {
   results: FoeResult[];
   stats: BattleStats;
   exposeNext: number; // cards to Expose when Jack next draws (PROBE)
+  once: OnceUsed;
 }

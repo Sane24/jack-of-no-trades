@@ -125,6 +125,7 @@ export function Toast({ g }: { g: GameState }) {
   };
   useNewEvents(g.events, (e) => {
     if (e.type === 'cast' && e.text) show(e.id, CARD_DEFS[e.cardId]?.name ?? '', e.text);
+    if (e.type === 'item') show(e.id, e.name, e.text);
     if (e.type === 'tilt')
       show(e.id, 'Tilted', `${sitterDef(e.foeId).short}'s ${VICE_NAMES[e.vice]} takes over.`);
     if (e.type === 'gift')

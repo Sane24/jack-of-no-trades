@@ -127,6 +127,7 @@ export const SITTERS: readonly SitterDef[] = [
     vice: 2,
     wound: 'Was somebody once, and makes sure you know it.',
     signature: 'her fan snaps shut',
+    gift: 'hale',
   },
   {
     id: 'solenne',

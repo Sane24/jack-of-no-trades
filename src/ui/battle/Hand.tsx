@@ -71,7 +71,9 @@ export function Hand({ g, b, onCast, onCommit }: Props) {
       {cards.map((c, i) => {
         const p = pos[i];
         const def = CARD_DEFS[c.def];
-        const poor = cardCost(g, c) > b.nerve;
+        const cost = cardCost(g, c);
+        const poor = cost > b.nerve;
+        const free = cost < def.cost;
         const isDragged = drag?.uid === c.uid;
         const dy = isDragged ? Math.min(0, drag.dy) : 0;
         const lift = ui.selected === c.uid || ui.targeting?.uid === c.uid ? -24 : 0;
@@ -103,6 +105,7 @@ export function Hand({ g, b, onCast, onCommit }: Props) {
             <BattleCard
               card={c}
               poor={poor}
+              free={free}
               disabled={!myTurn}
               className={`${ui.selected === c.uid ? 'selected' : ''} ${ui.targeting?.uid === c.uid ? 'armed' : ''}`}
               style={{ left: 0, top: 0, transform: `rotate(${isDragged ? 0 : p.rot}deg)` }}

@@ -24,8 +24,8 @@ src/core/            pure TypeScript game logic, seeded, no DOM
   battle/            types, turn loop (battle.ts), Pressure, Claims, bots
   sitters/           profile (mask + core), intent policy, tells, Liar decision, odds widget math
   reads.ts           dossier evidence, reveals, Lock judging
-  run/               rewards, save
-  content/           balance.ts (every tunable number), cards, sitters, tells, trades, story
+  run/               rewards (coin, cards, Trade swap, Keepsakes, next battle), save
+  content/           balance.ts (every tunable number), cards, sitters, tells, trades, arcana, keepsakes, story
   game.ts            GameState (run + battle), events
   legacy/            parked v1 hold'em combat; not imported, not type-checked or tested
 src/state/           zustand store wrapping the core (clone, apply, autosave under jnt.run)
@@ -37,7 +37,7 @@ scripts/             debug and sim scripts (run with tsx)
 ```
 
 ## In the browser
-- Backtick opens the dev panel (seed, reveal masks and intents, tilt, give cards, force Liar calls, bot turns).
+- Backtick opens the dev panel (seed, reveal masks and intents, tilt, give cards, Trades, Keepsakes and Arcana, start a table or elite, force Liar calls, bot turns).
 - Saves live in localStorage under `jnt.run`; settings under `jnt.settings`.
 
 ## Rules of the code

@@ -30,6 +30,7 @@ interface Props {
   style?: CSSProperties;
   className?: string;
   poor?: boolean;
+  free?: boolean; // costs 0 right now (Locksmith, Monocle)
   disabled?: boolean;
   onClick?: (e: React.MouseEvent) => void;
   onPointerDown?: (e: RPointerEvent) => void;
@@ -42,6 +43,7 @@ export function BattleCard({
   style,
   className,
   poor,
+  free,
   disabled,
   onClick,
   onPointerDown,
@@ -67,7 +69,7 @@ export function BattleCard({
             <SuitGlyph suit={card.suit} color={ink(card.suit)} />
           </svg>
         </span>
-        <span className="bc-cost">{def.cost}</span>
+        <span className={`bc-cost ${free ? 'free' : ''}`}>{free ? 0 : def.cost}</span>
       </span>
       <span className="bc-art">
         <CardArt icon={def.icon} size={card.gift ? 32 : 38} />

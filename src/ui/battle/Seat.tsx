@@ -7,7 +7,9 @@ import { axisView, revealedCount } from '../../core/reads';
 import {
   activeFoes,
   canPredict,
+  clockmakerCycle,
   isTilted,
+  leanAt,
   knownGroupSuit,
   oddsFor,
   setPrediction,
@@ -23,6 +25,7 @@ import { SitterFigure } from '../art/Sitters';
 import { useNewEvents } from '../hooks';
 import { pct, personalize } from '../text';
 import type { Spot } from './layout';
+import { handTargetId } from './targets';
 
 interface SeatProps {
   g: GameState;
@@ -91,7 +94,8 @@ export function PlaceCard({ g, b, f, spot, onPick }: SeatProps) {
 
   const comp = Math.max(0, f.composure);
   const targetable = !!ui.targeting && f.status === 'active';
-  const isTarget = b.committed.length > 0 && (ui.handTarget ?? activeFoes(b)[0]?.id) === f.id;
+  const table = activeFoes(b).length > 1;
+  const isTarget = table && b.committed.length > 0 && handTargetId(b, ui) === f.id;
 
   return (
     <>
@@ -103,18 +107,19 @@ export function PlaceCard({ g, b, f, spot, onPick }: SeatProps) {
         onFocus={() => useStore.getState().setUi({ focus: f.id })}
         onPointerEnter={() => useStore.getState().setUi({ hoverFoe: f.id })}
         onPointerLeave={() => useStore.getState().setUi({ hoverFoe: null })}
-        aria-label={`${def.name}. Mask ${known} of 4 known. Composure ${comp} of ${f.maxComposure}.${f.guard ? ` Guard ${f.guard}.` : ''}${isTilted(f) ? ' Tilted.' : ''} ${ui.targeting ? 'Cast on this sitter.' : 'Open dossier.'}`}
+        aria-label={`${def.name}. Mask ${known} of 4 known. Composure ${comp} of ${f.maxComposure}.${f.guard ? ` Guard ${f.guard}.` : ''}${isTilted(f) ? ' Tilted.' : ''} ${ui.targeting ? 'Cast on this sitter.' : table && b.committed.length ? 'Aim your Hand here.' : 'Open dossier.'}`}
       >
         <span className="place-top">
           <span className="place-name">{def.short}</span>
           <span className="place-badges">
+            {isTarget && <span className="target-chip">TARGET</span>}
             {d.viceFromAlmanac && <span className="almanac-tag">FROM ALMANAC</span>}
             {seal}
           </span>
         </span>
         <span className="tiles">
           {AXES.map((a) => {
-            const v = axisView(d, a);
+            const v = axisView(d, a, leanAt(g));
             if (v.state === 'revealed')
               return (
                 <span
@@ -231,6 +236,15 @@ export function CallWidget({ g, b, f, spot }: SeatProps) {
   else if (f.viceMove) {
     right = 'TILTED';
     rightCls = 'risk';
+  } else if (clockmakerCycle(g, f) && !f.intentSeen) {
+    right = (
+      <span
+        className="cycle-hint"
+        data-tip="INTJ The Clockmaker: you've seen this J cycle twice. This is its next step."
+      >
+        CYCLE: {INTENT_WORD[f.cycle[f.cycleIdx % 3]]}
+      </span>
+    );
   } else if (f.intentSeen) {
     right =
       `${INTENT_WORD[f.intent]} ${f.intent === 'press' ? f.pressValue : f.intent === 'guard' ? f.guardValue : ''}`.trim();
@@ -355,11 +369,22 @@ export function Tells({ g, f, spot }: Omit<SeatProps, 'onPick' | 'b'>) {
     >
       {shown.map((e) => {
         const k = KIND[e.kind] ?? KIND.intent;
+        const notary = g.run.trades.includes('ISTJ');
         return (
           <div key={e.id} className="tell">
             <span className={`tell-kind ${k.cls}`}>{k.text}</span>
             <span className="tell-line">{personalize(e.line, f.id)}</span>
-            <span className="tell-note">{e.note}</span>
+            <span className="tell-note">
+              {e.note}
+              {notary && e.honest !== undefined && (
+                <span
+                  className={`tell-truth ${e.honest ? 'honest' : 'false'}`}
+                  data-tip="ISTJ The Notary marks every tell."
+                >
+                  {e.honest ? 'HONEST' : 'FALSE'}
+                </span>
+              )}
+            </span>
           </div>
         );
       })}

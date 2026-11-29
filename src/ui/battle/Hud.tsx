@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { BALANCE } from '../../core/content/balance';
 import { TRADES } from '../../core/content/trades';
+import { ARCANA } from '../../core/content/arcana';
+import { useStore } from '../../state/store';
+import { KeepsakeRow } from './Items';
+import { tradeSpent } from './targets';
 import { SUIT_COLORS } from '../../core/cards/playing';
 import type { Battle } from '../../core/battle/types';
 import type { GameState } from '../../core/game';
@@ -61,12 +65,13 @@ export function TopLeft({ g, b }: { g: GameState; b: Battle }) {
 }
 
 export function TopRight({ g }: { g: GameState }) {
+  const setUi = useStore((st) => st.setUi);
   const trades = g.run.trades;
   return (
     <div className="hud-tr">
       <div className="hud-col">
         <span className="hud-label" style={{ fontSize: 10 }}>
-          TRADES
+          TRADES {trades.length}/{BALANCE.trades.slots}
         </span>
         {trades.length === 0 && (
           <span
@@ -78,12 +83,13 @@ export function TopRight({ g }: { g: GameState }) {
         )}
         {trades.map((code) => {
           const t = TRADES[code];
+          const spent = tradeSpent(code, g.battle);
           return (
             <span
               key={code}
-              className="trade-chip"
+              className={`trade-chip ${spent ? 'spent' : ''}`}
               style={{ borderTopColor: SUIT_COLORS[t.suit] }}
-              data-tip={`${code} ${t.name}: ${t.text}`}
+              data-tip={`${code} ${t.name}: ${t.text}${spent ? ' (used this battle)' : ''}`}
             >
               <span className="code">{code}</span>
               <span className="name">{t.name.replace('The ', '')}</span>
@@ -96,20 +102,35 @@ export function TopRight({ g }: { g: GameState }) {
           ARCANA
         </span>
         <div style={{ display: 'flex', gap: 6 }}>
-          {[0, 1].map((i) => {
+          {Array.from({ length: BALANCE.arcana.slots }, (_, i) => {
             const a = g.run.arcana[i];
             return a ? (
-              <img
+              <button
                 key={i}
-                className="arcana-thumb"
-                src={`tarot/${a}.jpg`}
-                alt={`Arcana held: ${a}`}
-              />
+                type="button"
+                className="arcana-btn"
+                onClick={() => setUi({ arcanaOpen: a })}
+                aria-label={`Arcana: ${ARCANA[a].name}. ${ARCANA[a].text}`}
+                data-tip={`${ARCANA[a].numeral} ${ARCANA[a].name}: ${ARCANA[a].text} Click to use.`}
+              >
+                <img className="arcana-thumb" src={`tarot/${a}.jpg`} alt="" />
+              </button>
             ) : (
               <span key={i} className="arcana-slot" data-tip="One-use Major Arcana go here." />
             );
           })}
         </div>
+        <span className="hud-label" style={{ fontSize: 10, marginTop: 4 }}>
+          KEEPSAKES
+        </span>
+        <KeepsakeRow g={g} />
+        {g.run.keepsakes.length === 0 && (
+          <span
+            className="arcana-slot"
+            style={{ width: 28, height: 28, borderRadius: 14 }}
+            data-tip="Passive relics from elites, the shop and the boss."
+          />
+        )}
       </div>
     </div>
   );

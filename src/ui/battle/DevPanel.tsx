@@ -8,7 +8,25 @@ import type { Battle } from '../../core/battle/types';
 import type { GameState } from '../../core/game';
 import { ROMAN, typeCode } from '../../core/sitters/profile';
 import { useStore } from '../../state/store';
+import { ARCANA } from '../../core/content/arcana';
+import { KEEPSAKES } from '../../core/content/keepsakes';
+import { ROSTER_IDS } from '../../core/content/sitters';
+import { TRADES } from '../../core/content/trades';
+import { startBattle } from '../../core/battle/battle';
+import { shuffle } from '../../core/rng';
 import './dev.css';
+
+// dev only: jump straight into a battle with the current run
+function startFresh(g: GameState, kind: 'table' | 'elite' | 'duel'): void {
+  const ids = shuffle(
+    g.rng.run,
+    ROSTER_IDS.filter((id) => id !== 'penhallow'),
+  );
+  g.reward = null;
+  const foes = kind === 'table' ? ids.slice(0, 2) : ids.slice(0, 1);
+  const name = kind === 'table' ? 'I+II Present' : kind === 'elite' ? 'III Root' : 'Duel';
+  startBattle(g, { kind, name, foes });
+}
 
 export function DevPanel({ g, b }: { g: GameState; b: Battle }) {
   const act = useStore((s) => s.act);
@@ -17,6 +35,9 @@ export function DevPanel({ g, b }: { g: GameState; b: Battle }) {
   const newRun = useStore((s) => s.newRun);
   const [seedText, setSeedText] = useState(String(g.seed));
   const [cardId, setCardId] = useState('coldRead');
+  const [tradeId, setTradeId] = useState('ISTP');
+  const [keepId, setKeepId] = useState('monocle');
+  const [arcId, setArcId] = useState('m17');
 
   const give = () =>
     act((gg) => {
@@ -132,6 +153,83 @@ export function DevPanel({ g, b }: { g: GameState; b: Battle }) {
         </select>
         <button type="button" onClick={give}>
           Give
+        </button>
+      </div>
+      <div className="dev-sub">GIVE AN ITEM</div>
+      <div className="dev-row">
+        <select
+          value={tradeId}
+          onChange={(e) => setTradeId(e.target.value)}
+          aria-label="Trade to give"
+        >
+          {Object.values(TRADES).map((t) => (
+            <option key={t.code} value={t.code}>
+              {t.code} {t.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() =>
+            act((gg) => {
+              if (!gg.run.trades.includes(tradeId))
+                gg.run.trades = [...gg.run.trades, tradeId].slice(-3);
+            })
+          }
+        >
+          Wear
+        </button>
+      </div>
+      <div className="dev-row">
+        <select
+          value={keepId}
+          onChange={(e) => setKeepId(e.target.value)}
+          aria-label="Keepsake to give"
+        >
+          {Object.values(KEEPSAKES).map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() =>
+            act((gg) => void (gg.run.keepsakes.includes(keepId) || gg.run.keepsakes.push(keepId)))
+          }
+        >
+          Give
+        </button>
+      </div>
+      <div className="dev-row">
+        <select
+          value={arcId}
+          onChange={(e) => setArcId(e.target.value)}
+          aria-label="Arcana to give"
+        >
+          {Object.values(ARCANA).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.numeral} {a.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => act((gg) => void (gg.run.arcana = [arcId, ...gg.run.arcana].slice(0, 2)))}
+        >
+          Give
+        </button>
+      </div>
+      <div className="dev-sub">START A BATTLE (SAME RUN)</div>
+      <div className="dev-grid">
+        <button type="button" onClick={() => act((gg) => startFresh(gg, 'table'))}>
+          Table of two
+        </button>
+        <button type="button" onClick={() => act((gg) => startFresh(gg, 'elite'))}>
+          Elite duel
+        </button>
+        <button type="button" onClick={() => act((gg) => startFresh(gg, 'duel'))}>
+          Random duel
         </button>
       </div>
       <div className="dev-sub">BOT</div>

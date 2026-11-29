@@ -1,4 +1,5 @@
 import { BALANCE, INTENTS, type Intent, type Tier } from '../content/balance';
+import { ARCANA } from '../content/arcana';
 import { CARD_DEFS, GIFT_CARDS } from '../content/cards';
 import { sitterDef } from '../content/sitters';
 import { VICE_MOVES, INTENT_WORD } from '../content/tells';
@@ -12,6 +13,7 @@ import {
   playFromHand,
 } from '../cards/deck';
 import { handBase } from '../cards/hands';
+import { SUIT_NAMES, rankWord } from '../cards/playing';
 import { type GameState, emit } from '../game';
 import {
   type LockGuess,
@@ -81,7 +83,21 @@ function freshTurnFx(): TurnFx {
     insightGained: 0,
     handPlayed: false,
     haloEffect: false,
+    skipped: false,
   };
+}
+
+export function hasTrade(g: GameState, code: string): boolean {
+  return g.run.trades.includes(code);
+}
+
+export function hasKeepsake(g: GameState, id: string): boolean {
+  return g.run.keepsakes.includes(id);
+}
+
+// a Trade, Keepsake or Arcana doing something the player should see
+function itemNote(g: GameState, name: string, text: string): void {
+  emit(g, { type: 'item', name, text });
 }
 
 // ---- setup
@@ -185,8 +201,16 @@ export function startBattle(g: GameState, setup: BattleSetup): void {
       liesCaught: 0,
     },
     exposeNext: 0,
+    once: { barrister: false, magistrate: false, veil: false, monocle: false },
   };
   g.run.stats.battles++;
+  for (const id of setup.foes) if (!g.run.met.includes(id)) g.run.met.push(id);
+  const b = g.battle;
+  if (hasKeepsake(g, 'penny')) b.insight = T.keepsakes.pennyInsight;
+  if (hasTrade(g, 'ESFJ')) {
+    for (const f of b.foes) revealRandom(g, f);
+    itemNote(g, 'ESFJ The Innkeeper', 'One letter of each sitter, on the house.');
+  }
   startTurn(g);
 }
 
@@ -276,6 +300,7 @@ export function tilt(g: GameState, f: Foe): void {
     vice: f.profile.vice,
   });
   emit(g, { type: 'tilt', foeId: f.id, vice: f.profile.vice });
+  if (hasTrade(g, 'INFP')) gainInsight(g, T.trades.poetInsight, 'INFP The Poet');
   // tilting during Jack's turn changes what they do at the end of it
   if (b.phase === 'player' && f.profile.vice !== 3) {
     f.viceMove = true;
@@ -335,8 +360,13 @@ function canTell(b: Battle, _f: Foe): boolean {
   return b.kind !== 'boss';
 }
 
-function tellMult(b: Battle): number {
-  return T.tiers[b.kind].tellMult;
+export function tellMult(g: GameState, b: Battle): number {
+  return T.tiers[b.kind].tellMult * (hasTrade(g, 'ENFP') ? T.trades.showmanTells : 1);
+}
+
+// The Cartographer shows a lean after one net tell instead of two
+export function leanAt(g: GameState): number {
+  return hasTrade(g, 'INTP') ? T.trades.cartographerLeanAt : T.tells.leanAt;
 }
 
 function traitTell(g: GameState, f: Foe): void {
@@ -353,7 +383,14 @@ function traitTell(g: GameState, f: Foe): void {
     pole: tr.pole,
     honest: tr.honest,
   });
-  emit(g, { type: 'tell', foeId: f.id, kind: 'trait', line: tr.line, note: poleNote(tr.pole) });
+  emit(g, {
+    type: 'tell',
+    foeId: f.id,
+    kind: 'trait',
+    line: tr.line,
+    note: poleNote(tr.pole),
+    honest: tr.honest,
+  });
 }
 
 function intentNote(says: Intent | null, f: Foe): string {
@@ -381,7 +418,8 @@ function showTells(g: GameState, f: Foe): void {
     emit(g, { type: 'tell', foeId: f.id, kind: 'tilt', line: f.tell.line, note: mv.text });
   } else {
     const forceLie = isTilted(f) && f.profile.vice === 3;
-    const t = rollIntentTell(g.rng.tells, f.profile, f.intent, forceLie);
+    const showMult = hasTrade(g, 'ENFP') ? T.trades.showmanTells : 1;
+    const t = rollIntentTell(g.rng.tells, f.profile, f.intent, forceLie, showMult);
     f.tell = { ...t, confirmed: false };
     const note = intentNote(t.says, f);
     f.dossier.tells.push({
@@ -393,10 +431,17 @@ function showTells(g: GameState, f: Foe): void {
       intent: t.says ?? undefined,
       honest: t.honest,
     });
-    emit(g, { type: 'tell', foeId: f.id, kind: t.says ? 'intent' : 'silent', line: t.line, note });
+    emit(g, {
+      type: 'tell',
+      foeId: f.id,
+      kind: t.says ? 'intent' : 'silent',
+      line: t.line,
+      note,
+      honest: t.honest,
+    });
   }
-  if (chance(g.rng.tells, traitTellChance(f.profile, tellMult(b)))) traitTell(g, f);
-  if (chance(g.rng.tells, T.tells.viceHint * tellMult(b))) {
+  if (chance(g.rng.tells, traitTellChance(f.profile, tellMult(g, b)))) traitTell(g, f);
+  if (chance(g.rng.tells, Math.min(1, T.tells.viceHint * tellMult(g, b)))) {
     const vh = rollViceHint(g.rng.tells, f.profile.vice);
     f.dossier.viceW[vh.vice] += T.tells.viceHintWeight;
     const note = `hints at Vice ${ROMAN[vh.vice]}, ${VICE_NAMES[vh.vice]}`;
@@ -409,7 +454,7 @@ function showTells(g: GameState, f: Foe): void {
       vice: vh.vice,
       honest: vh.honest,
     });
-    emit(g, { type: 'tell', foeId: f.id, kind: 'vice', line: vh.line, note });
+    emit(g, { type: 'tell', foeId: f.id, kind: 'vice', line: vh.line, note, honest: vh.honest });
   }
 }
 
@@ -445,7 +490,11 @@ export function startTurn(g: GameState): void {
   const b = battle(g);
   b.turn++;
   b.guard = 0;
-  b.nerve = T.turn.nerve;
+  b.nerve = T.turn.nerve + (hasTrade(g, 'ESFP') ? T.trades.buskerNerve : 0);
+  if (b.turn === 1) {
+    if (hasKeepsake(g, 'thimble')) b.nerve += T.keepsakes.thimbleNerve;
+    if (hasKeepsake(g, 'watch')) b.nerve += T.keepsakes.thimbleNerve;
+  }
   b.turnFx = freshTurnFx();
   b.lockedThisTurn = false;
   b.predictions = {};
@@ -476,6 +525,18 @@ export function startTurn(g: GameState): void {
         f.giftGiven = true;
         emit(g, { type: 'gift', foeId: f.id });
       }
+    }
+  }
+  if (hasTrade(g, 'INFJ')) {
+    const unseen = activeFoes(b).filter((f) => !f.viceMove && !f.intentSeen);
+    if (unseen.length) {
+      const f = pick(g.rng.fx, unseen);
+      f.intentSeen = true;
+      itemNote(
+        g,
+        'INFJ The Oracle',
+        `You see ${sitterDef(f.id).short}'s move: ${INTENT_WORD[f.intent]}.`,
+      );
     }
   }
   b.phase = 'player';
@@ -510,12 +571,18 @@ export function oddsFor(g: GameState, foeId: string): IntentProbs | null {
     {
       last,
       history: f.history,
+      cycleKnown: clockmakerCycle(g, f) ? f.cycle[f.cycleIdx % 3] : null,
       hurtLastTurn: f.hurtLastTurn,
       composureFrac: f.composure / f.maxComposure,
       suspicion: f.suspicion,
     },
     f.tell ? { says: f.tell.says, confirmed: f.tell.confirmed } : null,
   );
+}
+
+// The Clockmaker: a J sitter's cycle is plain once you've watched it go round twice
+export function clockmakerCycle(g: GameState, f: Foe): boolean {
+  return hasTrade(g, 'INTJ') && f.profile.jp === 'J' && f.history.length >= T.trades.clockmakerSeen;
 }
 
 // the target's temperament suit, if Jack knows its two letters (or has read it)
@@ -530,10 +597,29 @@ export function knownGroupSuit(f: Foe): number | null {
 // ---- Jack's turn: Cast
 
 export type ActError =
-  'phase' | 'nerve' | 'target' | 'vice' | 'card' | 'used' | 'size' | 'invalid' | 'locked';
+  | 'phase'
+  | 'nerve'
+  | 'target'
+  | 'vice'
+  | 'card'
+  | 'used'
+  | 'size'
+  | 'invalid'
+  | 'locked'
+  | 'skipped'
+  | 'arcana';
 
-export function cardCost(_g: GameState, c: CardInst): number {
-  return CARD_DEFS[c.def].cost;
+// why a card is cheaper right now, if it is
+export function freeReason(g: GameState): string | null {
+  const b = g.battle;
+  if (!b) return null;
+  if (hasKeepsake(g, 'monocle') && !b.once.monocle) return 'Cracked Monocle';
+  if (hasTrade(g, 'ISTP') && b.turnFx.castCount === 0) return 'ISTP The Locksmith';
+  return null;
+}
+
+export function cardCost(g: GameState, c: CardInst): number {
+  return freeReason(g) ? 0 : CARD_DEFS[c.def].cost;
 }
 
 function targetFor(b: Battle, targetId: string | undefined): Foe | null {
@@ -561,9 +647,11 @@ export function castCard(
 ): ActError | null {
   const b = battle(g);
   if (b.phase !== 'player') return 'phase';
+  if (b.turnFx.skipped) return 'skipped';
   const c = findInHand(b.piles, uid);
   if (!c || b.committed.includes(uid)) return 'card';
   const def = CARD_DEFS[c.def];
+  const free = freeReason(g);
   const cost = cardCost(g, c);
   if (cost > b.nerve) return 'nerve';
   const f = def.target === 'sitter' ? targetFor(b, targetId) : null;
@@ -573,6 +661,8 @@ export function castCard(
   b.nerve -= cost;
   castFromHand(b.piles, uid);
   b.turnFx.castCount++;
+  b.once.monocle = true;
+  if (free && def.cost > 0) itemNote(g, free, `${def.name} cost nothing.`);
   const text = applyAbility(g, c, f, vice);
   emit(g, { type: 'cast', cardId: c.def, targetId: f?.id, text });
 
@@ -715,6 +805,9 @@ function applyAbility(g: GameState, c: CardInst, f: Foe | null, vice?: number): 
     case 'cupOfTea':
       heal(g, C.cupOfTea);
       return `She smiles. Heal ${C.cupOfTea}.`;
+    case 'callingCard':
+      b.nerve += T.gifts.callingCardNerve;
+      return `She nods, pleased. +${T.gifts.callingCardNerve} Nerve.`;
     default:
       return '';
   }
@@ -725,6 +818,7 @@ function applyAbility(g: GameState, c: CardInst, f: Foe | null, vice?: number): 
 export function commitCard(g: GameState, uid: number): ActError | null {
   const b = battle(g);
   if (b.phase !== 'player') return 'phase';
+  if (b.turnFx.skipped) return 'skipped';
   if (b.turnFx.handPlayed) return 'used';
   if (!findInHand(b.piles, uid) || b.committed.includes(uid)) return 'card';
   if (b.committed.length >= T.turn.maxHandCards) return 'size';
@@ -745,8 +839,12 @@ function handInsight(b: Battle): number {
   return b.insight * (b.turnFx.anteUp ? T.cards.anteUpInsightMult : 1);
 }
 
-function handMult(b: Battle, f: Foe): number {
-  return (b.turnFx.raise ? T.cards.raiseMult : 1) * takesMult(f);
+function handMult(g: GameState, b: Battle, f: Foe): number {
+  const admiral =
+    hasTrade(g, 'ENTJ') && f.composure < f.maxComposure * T.trades.admiralBelow
+      ? T.trades.admiralMult
+      : 1;
+  return (b.turnFx.raise ? T.cards.raiseMult : 1) * takesMult(f) * admiral;
 }
 
 // live preview for the Hand tray (Resonance only when Jack knows their group)
@@ -762,7 +860,7 @@ export function previewHand(
     cards,
     insight: handInsight(b),
     groupSuit: knownGroupSuit(f),
-    mult: handMult(b, f),
+    mult: handMult(g, b, f),
   });
   const guard = Math.max(0, f.guard - f.fx.guardIgnore);
   return { ...calc, lethal: calc.total - guard >= f.composure, targetId: f.id };
@@ -789,6 +887,7 @@ function recordScore(g: GameState, view: Omit<ScoreView, 'id'>): void {
 export function playHand(g: GameState, targetId?: string): ActError | null {
   const b = battle(g);
   if (b.phase !== 'player') return 'phase';
+  if (b.turnFx.skipped) return 'skipped';
   if (b.turnFx.handPlayed) return 'used';
   const f = targetFor(b, targetId);
   if (!f) return 'target';
@@ -799,13 +898,14 @@ export function playHand(g: GameState, targetId?: string): ActError | null {
     cards,
     insight: handInsight(b),
     groupSuit: temperamentSuit(f.profile),
-    mult: handMult(b, f),
+    mult: handMult(g, b, f),
   });
   playFromHand(b.piles, b.committed);
   b.committed = [];
   b.turnFx.handPlayed = true;
   const ignore = f.fx.guardIgnore;
   f.fx.guardIgnore = 0;
+  const guardBefore = f.guard;
   const dealt = pressureOnFoe(g, f, calc.total, ignore, true);
   recordScore(g, {
     targetId: f.id,
@@ -821,6 +921,8 @@ export function playHand(g: GameState, targetId?: string): ActError | null {
   });
   checkBroken(g, f);
   spendInsight(g);
+  if (hasTrade(g, 'ESTP') && guardBefore > 0 && f.guard === 0)
+    gainInsight(g, T.trades.prizefighterInsight, 'ESTP The Prizefighter');
   for (const i of calc.scoring) {
     const c = cards[i];
     if (CARD_DEFS[c.def].echo && f.status === 'active') applyAbility(g, c, f);
@@ -839,6 +941,7 @@ export function placeClaim(
 ): ActError | null {
   const b = battle(g);
   if (b.phase !== 'player') return 'phase';
+  if (b.turnFx.skipped) return 'skipped';
   if (b.turnFx.handPlayed) return 'used';
   const f = targetFor(b, targetId);
   if (!f) return 'target';
@@ -849,13 +952,7 @@ export function placeClaim(
   b.turnFx.handPlayed = true;
   const claim: PendingClaim = { targetId: f.id, cards, declared, doubled: false };
   b.claim = claim;
-  const p = liarChance(f.profile, {
-    suspicion: f.suspicion,
-    impossible: isImpossibleClaim(declared, cards.length),
-    claimBase: handBase(declared),
-    mult: 1,
-    blocked: b.turnFx.haloEffect && f.profile.tf === 'F',
-  });
+  const p = challengeChance(g, f, declared, cards.length);
   const called = forceCall ?? chance(g.rng.ai, p);
   emit(g, { type: 'claim', foeId: f.id, accepted: !called });
   if (called) b.phase = 'liar';
@@ -863,8 +960,24 @@ export function placeClaim(
   return null;
 }
 
-function claimAmount(b: Battle, claim: PendingClaim, f: Foe): number {
-  return claimPressure(claim.declared, claim.cards.length, handInsight(b), handMult(b, f));
+// how likely a sitter is to call Liar on this claim
+export function challengeChance(g: GameState, f: Foe, declared: number, count: number): number {
+  const b = battle(g);
+  return liarChance(f.profile, {
+    suspicion: f.suspicion,
+    impossible: isImpossibleClaim(declared, count),
+    claimBase: handBase(declared),
+    mult: claimMult(g),
+    blocked: b.turnFx.haloEffect && f.profile.tf === 'F',
+  });
+}
+
+function claimMult(g: GameState): number {
+  return hasTrade(g, 'ISFP') ? T.trades.painterMult : 1;
+}
+
+function claimAmount(g: GameState, b: Battle, claim: PendingClaim, f: Foe): number {
+  return claimPressure(claim.declared, claim.cards.length, handInsight(b), handMult(g, b, f));
 }
 
 function claimLabel(claim: PendingClaim): string {
@@ -887,7 +1000,7 @@ function acceptClaim(g: GameState, bonusInsight = 0): void {
   const b = battle(g);
   const claim = b.claim!;
   const f = foeById(b, claim.targetId);
-  const total = claimAmount(b, claim, f);
+  const total = claimAmount(g, b, claim, f);
   const dealt = pressureOnFoe(g, f, total, 0, true);
   recordScore(g, {
     targetId: f.id,
@@ -896,7 +1009,7 @@ function acceptClaim(g: GameState, bonusInsight = 0): void {
     rankSum: T.claims.perCard * claim.cards.length,
     insight: handInsight(b),
     resonance: 1,
-    mult: handMult(b, f),
+    mult: handMult(g, b, f),
     total,
     dealt,
     claim: true,
@@ -933,7 +1046,7 @@ export function resolveLiar(g: GameState, choice: LiarChoice, forceHold?: boolea
         suspicion: f.suspicion,
         impossible: isImpossibleClaim(claim.declared, claim.cards.length),
         claimBase: handBase(claim.declared),
-        mult: 1,
+        mult: claimMult(g),
         blocked: false,
       }) * T.claims.doubleDownChallenge;
     const holds = forceHold ?? chance(g.rng.ai, p);
@@ -946,7 +1059,7 @@ export function resolveLiar(g: GameState, choice: LiarChoice, forceHold?: boolea
   const truthful = isTruthfulClaim(claim.cards, claim.declared);
   const out = liarOutcome(truthful, claim.doubled);
   if (truthful) {
-    const total = claimAmount(b, claim, f) * out.pressureMult;
+    const total = claimAmount(g, b, claim, f) * out.pressureMult;
     const dealt = pressureOnFoe(g, f, total, f.guard, true);
     f.fx.seeNext = true;
     recordScore(g, {
@@ -956,7 +1069,7 @@ export function resolveLiar(g: GameState, choice: LiarChoice, forceHold?: boolea
       rankSum: T.claims.perCard * claim.cards.length,
       insight: handInsight(b),
       resonance: 1,
-      mult: handMult(b, f) * out.pressureMult,
+      mult: handMult(g, b, f) * out.pressureMult,
       total,
       dealt,
       claim: true,
@@ -967,13 +1080,80 @@ export function resolveLiar(g: GameState, choice: LiarChoice, forceHold?: boolea
     b.stats.liesCaught++;
     f.suspicion += T.claims.suspicionOnLie;
     emit(g, { type: 'liar', foeId: f.id, outcome: 'lie' });
-    strainJack(g, out.jackStrain, 'caught lying', true);
+    if (hasTrade(g, 'ESTJ') && !b.once.magistrate) {
+      b.once.magistrate = true;
+      itemNote(g, 'ESTJ The Magistrate', 'Caught, but it costs you nothing this time.');
+    } else strainJack(g, out.jackStrain, 'caught lying', true);
     for (const x of activeFoes(b)) if (x.profile.vice === 1) tilt(g, x);
   }
   spendInsight(g);
   b.claim = null;
   if (b.phase === 'liar') b.phase = 'player';
   checkEnd(g);
+}
+
+// ---- Arcana (one use each)
+
+export interface ArcanaOpts {
+  uid?: number; // The Magician: which card
+  rank?: number; // The Magician: its new rank
+}
+
+export function playArcana(g: GameState, id: string, opts: ArcanaOpts = {}): ActError | null {
+  const b = battle(g);
+  if (b.phase !== 'player') return 'phase';
+  const at = g.run.arcana.indexOf(id);
+  if (at < 0) return 'arcana';
+  const name = ARCANA[id]?.name ?? id;
+  switch (id) {
+    case 'm00': {
+      const got = activeFoes(b)
+        .map((f) => revealRandom(g, f) && sitterDef(f.id).short)
+        .filter(Boolean);
+      itemNote(
+        g,
+        name,
+        got.length ? `A letter of ${got.join(' and ')} turns over.` : 'Nothing left to show.',
+      );
+      break;
+    }
+    case 'm01': {
+      const c = opts.uid !== undefined ? findInHand(b.piles, opts.uid) : undefined;
+      if (!c || !opts.rank || opts.rank < 2 || opts.rank > 14) return 'card';
+      c.rank = opts.rank;
+      itemNote(
+        g,
+        name,
+        `${CARD_DEFS[c.def].name} is now the ${rankWord(opts.rank)} of ${SUIT_NAMES[c.suit]}.`,
+      );
+      break;
+    }
+    case 'm10':
+      discardWholeHand(g);
+      drawCards(b.piles, T.arcana.wheelDraw, T.turn.handLimit, g.rng.deck);
+      itemNote(g, name, `The wheel turns. ${T.arcana.wheelDraw} new cards.`);
+      break;
+    case 'm12':
+      if (b.turnFx.handPlayed || b.turnFx.castCount > 0) return 'used';
+      b.turnFx.skipped = true;
+      for (const f of activeFoes(b)) if (!f.viceMove) f.intentSeen = true;
+      gainInsight(g, T.arcana.hangedInsight, name);
+      itemNote(
+        g,
+        name,
+        'You hang back and watch. Every move is plain. No casting or Hands this turn.',
+      );
+      break;
+    case 'm17':
+      heal(g, T.arcana.starHeal);
+      itemNote(g, name, `Heal ${T.arcana.starHeal} Self.`);
+      break;
+    default:
+      return 'arcana'; // The Moon is used from the Liar call
+  }
+  g.run.arcana.splice(at, 1);
+  checkEnd(g);
+  return null;
 }
 
 // ---- Lock
@@ -1004,6 +1184,10 @@ export function lockRead(
     b.results.push({ id: f.id, how: 'understood' });
     g.run.stats.understood++;
     emit(g, { type: 'understood', foeId: f.id });
+    if (hasTrade(g, 'ENFJ')) {
+      heal(g, T.trades.preacherHeal);
+      itemNote(g, 'ENFJ The Preacher', `Understanding heals you ${T.trades.preacherHeal}.`);
+    }
   } else if (res === 'read') {
     f.read = true;
     for (const a of AXES) if (full[a]) reveal(f.dossier, f.profile, a);
@@ -1019,9 +1203,9 @@ export function lockRead(
 
 // ---- End turn and the sitters' actions
 
-export function endTurn(g: GameState): void {
+// a discarded gift card is an insult to a Pride sitter
+function discardWholeHand(g: GameState): void {
   const b = battle(g);
-  if (b.phase !== 'player') return;
   const left = discardHand(b.piles);
   b.committed = [];
   for (const c of left) {
@@ -1029,6 +1213,12 @@ export function endTurn(g: GameState): void {
     const f = b.foes.find((x) => x.id === c.gift);
     if (f && f.profile.vice === 2) tilt(g, f);
   }
+}
+
+export function endTurn(g: GameState): void {
+  const b = battle(g);
+  if (b.phase !== 'player') return;
+  discardWholeHand(g);
   b.idleTurns = b.turnFx.handPlayed ? 0 : b.idleTurns + 1;
   if (b.idleTurns >= T.tilt.gluttonyIdleTurns) {
     for (const x of activeFoes(b)) if (x.profile.vice === 7) tilt(g, x);
@@ -1053,7 +1243,13 @@ function resolvePrediction(g: GameState, f: Foe): boolean {
     b.stats.rightCalls++;
     g.run.stats.rightCalls++;
   } else {
-    loseInsight(g, T.insight.wrong, 'wrong call');
+    if (hasTrade(g, 'ENTP') && !b.once.barrister) {
+      b.once.barrister = true;
+      itemNote(g, 'ENTP The Barrister', 'Objection sustained: that wrong call costs nothing.');
+    } else if (hasKeepsake(g, 'veil') && !b.once.veil) {
+      b.once.veil = true;
+      itemNote(g, "Solenne's Veil", 'The Veil hides your mistake.');
+    } else loseInsight(g, T.insight.wrong, 'wrong call');
     b.stats.wrongCalls++;
     g.run.stats.wrongCalls++;
   }
@@ -1088,6 +1284,7 @@ function foeAct(g: GameState, f: Foe): void {
       }
       if (right) amt = Math.floor(amt * T.counters.pressFactor);
       const taken = strainJack(g, amt, 'press');
+      if (right && hasTrade(g, 'ISFJ')) heal(g, T.trades.governessHeal);
       emit(g, {
         type: 'act',
         foeId: f.id,

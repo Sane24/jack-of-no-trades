@@ -2,7 +2,9 @@ import { sitterDef } from '../../core/content/sitters';
 import { storyPage } from '../../core/content/story';
 import { TRADES } from '../../core/content/trades';
 import { SUIT_COLORS } from '../../core/cards/playing';
-import { pickReward } from '../../core/run/rewards';
+import { nextBattle, pickReward } from '../../core/run/rewards';
+import { KEEPSAKES } from '../../core/content/keepsakes';
+import { TradeSwap } from './Items';
 import type { Battle } from '../../core/battle/types';
 import type { GameState } from '../../core/game';
 import { VICE_NAMES, typeCode } from '../../core/sitters/profile';
@@ -83,14 +85,16 @@ export function Results({ g, b }: { g: GameState; b: Battle }) {
     >
       <span className="result-pill">
         {understand
-          ? 'YOU UNDERSTOOD HER'.replace('HER', def.pronoun === 'she' ? 'HER' : 'HIM')
-          : 'YOU BROKE HER'.replace('HER', def.pronoun === 'she' ? 'HER' : 'HIM')}
+          ? `YOU UNDERSTOOD ${def.pronoun === 'she' ? 'HER' : 'HIM'}`
+          : `YOU BROKE ${r.broken.length > 1 ? 'THEM' : def.pronoun === 'she' ? 'HER' : 'HIM'}`}
       </span>
       <h2 className="result-title">{understand ? 'Understand' : 'Break'}</h2>
       <p className="result-sub">
         {understand
           ? `${typeCode(f.profile)}, ${VICE_NAMES[f.profile.vice]}. ${he} sets ${def.pronoun === 'she' ? 'her' : 'his'} mask down.`
-          : `Composure 0. ${he} cracks and leaves the table.`}
+          : r.broken.length > 1
+            ? 'Composure 0, both of them. They crack and leave the table.'
+            : `Composure 0. ${he} cracks and leaves the table.`}
       </p>
       <div className="result-mid">
         <div className="result-art">
@@ -113,23 +117,41 @@ export function Results({ g, b }: { g: GameState; b: Battle }) {
       <div className="result-chips">
         {understand && <span className="result-chip teal">+{r.understanding} UNDERSTANDING</span>}
         <span className="result-chip gold">+{r.coin} COIN</span>
-        {!understand && (
-          <span className="result-chip">ALMANAC: {def.short.toUpperCase()}, BROKEN ONCE</span>
+        {r.keepsake && (
+          <span className="result-chip gold" data-tip={KEEPSAKES[r.keepsake].text}>
+            KEEPSAKE: {KEEPSAKES[r.keepsake].name.toUpperCase()}
+          </span>
         )}
+        {r.tradePending && <span className="result-chip teal">SLOTS FULL: SWAP BELOW</span>}
+        {r.broken.map((bid) => (
+          <span key={bid} className="result-chip">
+            ALMANAC: {sitterDef(bid).short.toUpperCase()}, BROKEN
+          </span>
+        ))}
+        {understand &&
+          r.understood.slice(1).map((uid) => (
+            <span key={uid} className="result-chip teal">
+              ALSO UNDERSTOOD: {sitterDef(uid).short.toUpperCase()}
+            </span>
+          ))}
       </div>
       {cardPick}
       <p className="result-foot">
         {understand
           ? `Harder. Ends in peace. You keep a piece of ${def.pronoun === 'she' ? 'her' : 'him'}.`
-          : `Fast. Pays coin. ${he} will remember it.`}
+          : `Fast. Pays coin. ${r.broken.length > 1 ? 'They' : he} will remember it.`}
       </p>
-      {r.picked && (
+      <TradeSwap g={g} />
+      {r.picked && !r.tradePending && (
         <div className="action-row">
-          <span style={{ fontSize: 18, color: 'var(--bone-faint)', fontStyle: 'italic' }}>
-            The rest of the Night (the map, tables, the boss) comes in the next build.
+          <span style={{ fontSize: 17, color: 'var(--bone-faint)', fontStyle: 'italic' }}>
+            Until the map arrives, the Night goes on table by table.
           </span>
-          <button type="button" className="btn btn-primary" onClick={toTitle}>
+          <button type="button" className="btn" onClick={toTitle}>
             Back to the title
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => act(nextBattle)}>
+            Next: a table of two
           </button>
         </div>
       )}

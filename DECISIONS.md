@@ -83,3 +83,19 @@ Already matching, kept as is: RNG, evaluator, profiles, trait tells, dossier evi
 - Commit has three ways in: drag the card up, shift-click it, or the hover tab above it (keyboard: number key then H).
 - Penhallow's place card sits higher in a duel (y 336) so the committed cards and the preview plaques fit under it on the felt.
 - The reward screen is a stub for M3: Flow06 layout, coin and Trade applied, card pick works, then back to the title.
+
+## M4: tables and items
+- Lady Hale's gift is the Calling Card (King of Coins, cost 0): +1 Nerve. Discarded unplayed, her Pride tilts her, same as Penhallow's tea.
+- Until the map lands in M5, the reward screen offers "Next: a table of two" with sitters not met this run, so tables and items can be played now.
+- At a table, while cards are committed, clicking a place card aims the Hand there (TARGET chip, gilt arc). Clicking the sitter's figure always opens the Dossier.
+- The Hanged Man can only be used before casting or playing anything that turn. Calls are still allowed, and every intent is shown.
+- Wheel of Fortune discards the hand the same way End Turn does, so a gift still in hand counts as discarded.
+- The Magistrate skips the Strain of a caught lie; suspicion still rises and Wrath sitters still tilt.
+- The Barrister and Solenne's Veil only skip the Insight loss; the call still counts as wrong in the stats. The Barrister is used first.
+- The Clockmaker shows a J sitter's cycle after 6 of its moves: in the Dossier, as "CYCLE: X" in the call widget, and in the odds.
+- The Cartographer shows leans at net 1 and puts the evidence counts next to each pole in the Dossier.
+- The Notary marks floating tells HONEST or FALSE and adds a check or cross in the Dossier log.
+- The claim picker shows exact Liar odds only for Read or Understood sitters, since the formula would give the mask away; the Painter shows as a line of text.
+- Free casts (Locksmith, Cracked Monocle) show as a teal 0 in the card's cost circle.
+- With three Trades worn, a new one waits on the reward screen: swap one out or keep yours.
+- Elites give one of four Keepsakes (Monocle, Thimble, Penny, Marked Deck); the Veil and the Watch come from the boss and the Widow's Watch event.

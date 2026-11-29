@@ -34,6 +34,7 @@ export interface RunState {
   arcana: string[];
   keepsakes: string[];
   node: string;
+  met: string[]; // sitters already faced this run
   stats: RunStats;
 }
 
@@ -45,11 +46,13 @@ export interface BattleReward {
   broken: string[];
   understanding: number;
   picked: boolean;
+  tradePending: boolean; // all slots full: Jack must swap or pass
+  keepsake: string | null;
 }
 
 export type GameEvent = { id: number } & (
   | { type: 'turn'; turn: number }
-  | { type: 'tell'; foeId: string; kind: string; line: string; note: string }
+  | { type: 'tell'; foeId: string; kind: string; line: string; note: string; honest?: boolean }
   | { type: 'cast'; cardId: string; targetId?: string; text: string }
   | {
       type: 'call';
@@ -73,6 +76,7 @@ export type GameEvent = { id: number } & (
   | { type: 'understood'; foeId: string }
   | { type: 'gift'; foeId: string }
   | { type: 'exposed'; text: string }
+  | { type: 'item'; name: string; text: string }
   | { type: 'note'; text: string }
 );
 
@@ -118,6 +122,7 @@ export function newGame(seed: number, runNumber = 1): GameState {
       arcana: [],
       keepsakes: [],
       node: 'past',
+      met: [],
       stats: {
         battles: 0,
         understood: 0,

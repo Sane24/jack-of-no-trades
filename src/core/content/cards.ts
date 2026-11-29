@@ -23,7 +23,8 @@ export type CardIcon =
   | 'reframe'
   | 'raise'
   | 'fool'
-  | 'tea';
+  | 'tea'
+  | 'fan';
 
 export interface CardDef {
   id: string;
@@ -251,6 +252,16 @@ export const CARD_DEFS: Record<string, CardDef> = {
     long: 'Heal 4 Self. Her gift: cast it or commit it. If it is discarded unplayed, she tilts.',
     icon: 'tea',
   },
+  callingCard: {
+    id: 'callingCard',
+    name: 'Calling Card',
+    cost: 0,
+    type: 'gift',
+    target: 'self',
+    text: '+1 Nerve. Discard it: she tilts.',
+    long: 'Gain 1 Nerve this turn. Her gift: cast it or commit it. If it is discarded unplayed, she tilts.',
+    icon: 'fan',
+  },
 };
 
 export interface CardSpec {
@@ -298,4 +309,5 @@ export const REWARD_POOL: readonly CardSpec[] = [
 
 export const GIFT_CARDS: Record<string, CardSpec> = {
   penhallow: { def: 'cupOfTea', rank: 2, suit: C },
+  hale: { def: 'callingCard', rank: 13, suit: O },
 };

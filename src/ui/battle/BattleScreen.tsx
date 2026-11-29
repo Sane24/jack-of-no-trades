@@ -26,6 +26,7 @@ import { ActBanners, Pops, Toast, VicePicker } from './Overlays';
 import { LostScreen, Results } from './Results';
 import { CallWidget, PlaceCard, SitterArt, Tells } from './Seat';
 import { TutorialTip } from './Tutorial';
+import { Aims, ArcanaPopover, MagicianPicker } from './Items';
 import './battle.css';
 
 const CALL_KEYS: Record<string, Intent> = { '1': 'press', '2': 'guard', '3': 'probe' };
@@ -86,7 +87,15 @@ export function BattleScreen() {
       const bb = st.game!.battle!;
       const c = bb.piles.hand.find((x) => x.uid === uid);
       if (!c) return;
+      if (st.ui.magician) {
+        setUi({ magician: { uid } });
+        return;
+      }
       const def = CARD_DEFS[c.def];
+      if (bb.turnFx.skipped) {
+        flash('The Hanged Man: no casting this turn. Call their moves and end the turn.');
+        return;
+      }
       if (cardCost(st.game!, c) > bb.nerve) {
         flash(`Not enough Nerve for ${def.name}. Drag it up to commit it instead.`);
         return;
@@ -140,9 +149,19 @@ export function BattleScreen() {
         }
         return;
       }
-      setUi({ dossier: foeId, focus: foeId, handTarget: bb.foes.length > 1 ? foeId : null });
+      // at a table, with cards committed, a place card picks who the Hand hits
+      if (bb.committed.length && activeFoes(bb).length > 1) {
+        setUi({ handTarget: foeId, focus: foeId });
+        return;
+      }
+      setUi({ dossier: foeId, focus: foeId });
     },
     [act, setUi],
+  );
+
+  const onDossier = useCallback(
+    (foeId: string) => setUi({ dossier: foeId, focus: foeId }),
+    [setUi],
   );
 
   // keyboard: Tab sitters, 1-3 call, 4-0 pick a card, C cast, H commit, P play, E end turn, D dossier
@@ -163,7 +182,15 @@ export function BattleScreen() {
       }
       if (st.ui.dossier || st.ui.settings || st.ui.pileView) return;
       if (key === 'Escape') {
-        setUi({ targeting: null, provoke: null, claimPicker: false, dev: false, selected: null });
+        setUi({
+          targeting: null,
+          provoke: null,
+          claimPicker: false,
+          dev: false,
+          selected: null,
+          magician: null,
+          arcanaOpen: null,
+        });
         return;
       }
       if (bb.phase !== 'player') return;
@@ -208,7 +235,7 @@ export function BattleScreen() {
     <div className={`battle-screen ${shake ? 'shake' : ''}`}>
       <div className="table-glow" aria-hidden="true" />
       {b.foes.map((f) => (
-        <SitterArt key={f.id} g={g} b={b} f={f} spot={spotFor(f.seat, n)} onPick={onPick} />
+        <SitterArt key={f.id} g={g} b={b} f={f} spot={spotFor(f.seat, n)} onPick={onDossier} />
       ))}
       <div className="felt" aria-hidden="true" />
       <svg
@@ -253,7 +280,8 @@ export function BattleScreen() {
       {showHint && <HintBox />}
       <Hand g={g} b={b} onCast={onCast} onCommit={onCommit} />
       <Buttons b={b} />
-      <Piles b={b} />
+      <Piles g={g} b={b} />
+      <Aims b={b} />
       <ActBanners g={g} b={b} />
       <Pops g={g} b={b} />
       <Toast g={g} />
@@ -297,11 +325,15 @@ export function BattleScreen() {
           }}
         />
       )}
-      <ClaimPicker b={b} />
+      <ClaimPicker g={g} b={b} />
+      <MagicianPicker b={b} />
+      <ArcanaPopover b={b} />
       <TutorialTip g={g} b={b} />
       <LiarOverlay g={g} b={b} />
-      <PileView b={b} />
-      {ui.dossier && <Dossier b={b} foeId={ui.dossier} onClose={() => setUi({ dossier: null })} />}
+      <PileView g={g} b={b} />
+      {ui.dossier && (
+        <Dossier g={g} b={b} foeId={ui.dossier} onClose={() => setUi({ dossier: null })} />
+      )}
       {ui.dev && <DevPanel g={g} b={b} />}
       {g.reward && <Results g={g} b={b} />}
       {b.phase === 'lost' && <LostScreen g={g} b={b} />}

@@ -4,7 +4,8 @@ import { sitterDef } from '../../core/content/sitters';
 import { INTENT_WORD, VICE_MOVES, VICE_TRIGGERS } from '../../core/content/tells';
 import { TRADES } from '../../core/content/trades';
 import { axisView, net, revealedCount, viceOdds, type LockGuess } from '../../core/reads';
-import { lockRead } from '../../core/battle/battle';
+import { clockmakerCycle, leanAt, lockRead } from '../../core/battle/battle';
+import type { GameState } from '../../core/game';
 import type { Battle, Foe } from '../../core/battle/types';
 import {
   AXES,
@@ -289,7 +290,17 @@ function LockPanel({ b, f }: { b: Battle; f: Foe }) {
   );
 }
 
-export function Dossier({ b, foeId, onClose }: { b: Battle; foeId: string; onClose: () => void }) {
+export function Dossier({
+  g,
+  b,
+  foeId,
+  onClose,
+}: {
+  g: GameState;
+  b: Battle;
+  foeId: string;
+  onClose: () => void;
+}) {
   const f = b.foes.find((x) => x.id === foeId)!;
   const def = sitterDef(foeId);
   const d = f.dossier;
@@ -304,6 +315,9 @@ export function Dossier({ b, foeId, onClose }: { b: Battle; foeId: string; onClo
   const her = def.pronoun === 'she' ? 'her' : 'him';
   const right = d.calls.filter((c) => c.right).length;
   const earned = d.calls.reduce((a, c) => a + c.delta, 0);
+  const carto = g.run.trades.includes('INTP');
+  const notary = g.run.trades.includes('ISTJ');
+  const cycleShown = clockmakerCycle(g, f);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -357,7 +371,10 @@ export function Dossier({ b, foeId, onClose }: { b: Battle; foeId: string; onClo
               <div className="ds-tell-row" key={i}>
                 <span className="ds-hn">T{tl.turn}</span>
                 <span>{personalize(tl.line, f.id)}</span>
-                <span className="ds-tag">{tl.suggests}</span>
+                <span className="ds-tag">
+                  {tl.suggests}
+                  {notary && tl.honest !== undefined ? (tl.honest ? ' ✓' : ' ✗') : ''}
+                </span>
               </div>
             ))}
           </div>
@@ -367,16 +384,18 @@ export function Dossier({ b, foeId, onClose }: { b: Battle; foeId: string; onClo
           <span className="ds-h">MASK · CHANGES EVERY NIGHT</span>
           <div className="ds-meters">
             {AXES.map((a) => {
-              const v = axisView(d, a);
+              const v = axisView(d, a, leanAt(g));
               const n = v.state === 'revealed' ? (v.letter === POLES[a][0] ? 1 : -1) : net(d, a);
               const [p, q] = POLES[a];
               return (
                 <div className="ds-meter-row" key={a}>
                   <span>
                     {POLE_WORDS[p].toUpperCase()} · {p}
+                    {carto ? ` (${d.ev[a][0]})` : ''}
                   </span>
                   <Meter axis={a} n={n} state={v.state} />
                   <span className="ds-right">
+                    {carto ? `(${d.ev[a][1]}) ` : ''}
                     {q} · {POLE_WORDS[q].toUpperCase()}
                   </span>
                   <span className={`ds-chip ${v.state}`}>
@@ -390,6 +409,13 @@ export function Dossier({ b, foeId, onClose }: { b: Battle; foeId: string; onClo
               );
             })}
           </div>
+          {cycleShown && (
+            <p className="ds-note" style={{ fontStyle: 'normal' }}>
+              <b>Clockmaker:</b> a J cycle, seen twice:{' '}
+              {f.cycle.map((c) => INTENT_WORD[c]).join(' > ')}. Next:{' '}
+              {INTENT_WORD[f.cycle[f.cycleIdx % 3]]}.
+            </p>
+          )}
           <p className="ds-note">
             Trait tells are honest about {Math.round(BALANCE.tells.traitTruth * 100)}% of the time.
             Two more on one side shows a lean. Only a reveal is certain.

@@ -5,7 +5,6 @@ import { sitterDef } from '../../core/content/sitters';
 import { SUIT_COLORS, SUIT_NAMES } from '../../core/cards/playing';
 import { CATEGORY_NAMES } from '../../core/cards/evaluator';
 import {
-  activeFoes,
   committedCards,
   knownGroupSuit,
   previewHand,
@@ -18,13 +17,14 @@ import { speedMs, useStore } from '../../state/store';
 import { PlayingCard } from '../art/Cards';
 import { useNewEvents } from '../hooks';
 import { fmt } from '../text';
+import { handTargetId } from './targets';
 
 export function CommittedTray({ g, b }: { g: GameState; b: Battle }) {
   const act = useStore((s) => s.act);
   const ui = useStore((s) => s.ui);
   const cards = committedCards(b);
   if (!cards.length || b.phase !== 'player') return null;
-  const targetId = ui.handTarget ?? activeFoes(b)[0]?.id;
+  const targetId = handTargetId(b, ui);
   const prev = previewHand(g, targetId);
   const scoring = new Set(prev?.scoring ?? []);
   const n = cards.length;
