@@ -1,15 +1,14 @@
 import type { CSSProperties } from 'react';
 import { useStore } from '../state/store';
-import { BattleScreen } from './battle/BattleScreen';
 import { SettingsPanel } from './components/SettingsPanel';
 import { Stage } from './components/Stage';
 import { TooltipLayer } from './components/Tooltip';
 import { TitleScreen } from './screens/TitleScreen';
+import { RunScreen } from './run/RunScreen';
 
 export function App() {
   const screen = useStore((s) => s.screen);
   const game = useStore((s) => s.game);
-  const runKey = useStore((s) => s.runKey);
   const savedLabel = useStore((s) => s.savedLabel);
   const settings = useStore((s) => s.settings);
   const showSettings = useStore((s) => s.ui.settings);
@@ -36,7 +35,7 @@ export function App() {
             onSettings={() => setUi({ settings: true })}
           />
         )}
-        {screen === 'battle' && game?.battle && <BattleScreen key={runKey} />}
+        {screen === 'run' && game && <RunScreen />}
         {showSettings && <SettingsPanel />}
         <TooltipLayer />
       </div>

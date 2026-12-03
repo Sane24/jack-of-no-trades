@@ -3,7 +3,8 @@ import { BALANCE, type Intent } from '../content/balance';
 import { PAIR } from '../cards/evaluator';
 import { newGame, type GameState } from '../game';
 import { axisView, revealedCount } from '../reads';
-import { finishBattle, nextBattle, pickReward, swapTrade } from '../run/rewards';
+import { finishBattle, pickReward, swapTrade } from '../run/rewards';
+import { enterNode, leaveBattle, pickStarter, startRun } from '../run/map';
 import {
   battle,
   cardCost,
@@ -359,13 +360,17 @@ describe('tables and rewards', () => {
   });
 
   it('after the reward, the next battle is a table of two sitters not met yet', () => {
-    const g = duel();
+    const g = startRun(3);
+    pickStarter(g, 'INTJ');
+    enterNode(g, 'IV');
     lockRead(g, 'penhallow', { ei: 'I', sn: 'S', tf: 'F', jp: 'J' }, 2);
     finishBattle(g);
-    nextBattle(g);
+    leaveBattle(g);
     expect(g.battle!.kind).toBe('duel');
     pickReward(g, null);
-    nextBattle(g);
+    leaveBattle(g);
+    expect(g.stop.at).toBe('map');
+    enterNode(g, 'I+II');
     const b = battle(g);
     expect(b.kind).toBe('table');
     expect(b.foes.length).toBe(2);

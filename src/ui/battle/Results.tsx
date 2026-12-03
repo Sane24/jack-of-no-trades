@@ -2,14 +2,14 @@ import { sitterDef } from '../../core/content/sitters';
 import { storyPage } from '../../core/content/story';
 import { TRADES } from '../../core/content/trades';
 import { SUIT_COLORS } from '../../core/cards/playing';
-import { nextBattle, pickReward } from '../../core/run/rewards';
+import { pickReward } from '../../core/run/rewards';
+import { leaveBattle } from '../../core/run/map';
 import { KEEPSAKES } from '../../core/content/keepsakes';
 import { TradeSwap } from './Items';
 import type { Battle } from '../../core/battle/types';
 import type { GameState } from '../../core/game';
 import { VICE_NAMES, typeCode } from '../../core/sitters/profile';
 import { useStore } from '../../state/store';
-import { SelfMirror } from '../art/Mirror';
 import { BattleCard } from './BattleCard';
 
 function CrackedMask() {
@@ -44,7 +44,6 @@ function SetDownMask() {
 
 export function Results({ g, b }: { g: GameState; b: Battle }) {
   const act = useStore((s) => s.act);
-  const toTitle = useStore((s) => s.toTitle);
   const r = g.reward;
   if (!r) return null;
   const understand = r.understood.length > 0;
@@ -55,7 +54,8 @@ export function Results({ g, b }: { g: GameState; b: Battle }) {
   const trade = r.trade ? TRADES[r.trade] : null;
   const page = understand ? storyPage(id, 1) : undefined;
 
-  const cardPick = (
+  const boss = b.kind === 'boss';
+  const cardPick = !r.cards.length ? null : (
     <>
       <span className="hud-label">{r.picked ? 'CARD TAKEN' : 'PICK 1 OF 3 CARDS'}</span>
       <div className="reward-cards">
@@ -115,7 +115,9 @@ export function Results({ g, b }: { g: GameState; b: Battle }) {
         )}
       </div>
       <div className="result-chips">
-        {understand && <span className="result-chip teal">+{r.understanding} UNDERSTANDING</span>}
+        {r.understanding > 0 && (
+          <span className="result-chip teal">+{r.understanding} UNDERSTANDING</span>
+        )}
         <span className="result-chip gold">+{r.coin} COIN</span>
         {r.keepsake && (
           <span className="result-chip gold" data-tip={KEEPSAKES[r.keepsake].text}>
@@ -144,51 +146,11 @@ export function Results({ g, b }: { g: GameState; b: Battle }) {
       <TradeSwap g={g} />
       {r.picked && !r.tradePending && (
         <div className="action-row">
-          <span style={{ fontSize: 17, color: 'var(--bone-faint)', fontStyle: 'italic' }}>
-            Until the map arrives, the Night goes on table by table.
-          </span>
-          <button type="button" className="btn" onClick={toTitle}>
-            Back to the title
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => act(nextBattle)}>
-            Next: a table of two
+          <button type="button" className="btn btn-primary" onClick={() => act(leaveBattle)}>
+            {boss ? 'The end of the Spread' : 'Back to the map'}
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-export function LostScreen({ g, b }: { g: GameState; b: Battle }) {
-  const newRun = useStore((s) => s.newRun);
-  const toTitle = useStore((s) => s.toTitle);
-  const f = b.foes[0];
-  return (
-    <div className="result-screen break" role="dialog" aria-label="You lost yourself">
-      <span className="result-pill">RUN END</span>
-      <h2 className="result-title" style={{ fontSize: 96 }}>
-        You lost yourself
-      </h2>
-      <p className="result-sub">"Again. You looked a little more like someone that time."</p>
-      <SelfMirror self={0} max={g.run.maxSelf} width={110} />
-      <div className="result-chips">
-        <span className="result-chip">
-          WHERE: {b.name.toUpperCase()}, TURN {b.turn}, AGAINST{' '}
-          {sitterDef(f.id).short.toUpperCase()}
-        </span>
-        <span className="result-chip">
-          CALLS RIGHT {b.stats.rightCalls}/{b.stats.rightCalls + b.stats.wrongCalls}
-        </span>
-        <span className="result-chip">BEST HAND {b.stats.bestHand}</span>
-      </div>
-      <div className="action-row">
-        <button type="button" className="btn" onClick={toTitle}>
-          Back to the title
-        </button>
-        <button type="button" className="btn btn-primary" onClick={() => newRun()}>
-          Try again
-        </button>
-      </div>
     </div>
   );
 }

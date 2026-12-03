@@ -24,20 +24,21 @@ src/core/            pure TypeScript game logic, seeded, no DOM
   battle/            types, turn loop (battle.ts), Pressure, Claims, bots
   sitters/           profile (mask + core), intent policy, tells, Liar decision, odds widget math
   reads.ts           dossier evidence, reveals, Lock judging
-  run/               rewards (coin, cards, Trade swap, Keepsakes, next battle), save
+  run/               map (starter pick, Spread, stops), shop, stops (rest, events), rewards, save
   content/           balance.ts (every tunable number), cards, sitters, tells, trades, arcana, keepsakes, story
   game.ts            GameState (run + battle), events
   legacy/            parked v1 hold'em combat; not imported, not type-checked or tested
 src/state/           zustand store wrapping the core (clone, apply, autosave under jnt.run)
 src/ui/              React screens and components (1600x900 stage)
   screens/           Title
+  run/               starter pick, map, Cartomancer, Rest, Pawnshop, events, boss intro, run end
   battle/            battle screen (Flow04), seats, hand, felt, HUD, Dossier, Liar, results (Flow06), tips (Flow05), dev panel
   art/               SVG cards, sitters, mirror, icons
 scripts/             debug and sim scripts (run with tsx)
 ```
 
 ## In the browser
-- Backtick opens the dev panel (seed, reveal masks and intents, tilt, give cards, Trades, Keepsakes and Arcana, start a table or elite, force Liar calls, bot turns).
+- Backtick opens the dev panel in battle (seed, reveal masks and intents, tilt, give cards, Trades, Keepsakes and Arcana, start a table, elite or the boss, sitters to 51%, win now, force Liar calls, bot turns). On the map it opens a small strip: +50 coin, skip a step, jump to the boss.
 - Saves live in localStorage under `jnt.run`; settings under `jnt.settings`.
 
 ## Rules of the code

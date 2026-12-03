@@ -23,7 +23,9 @@ import { Hand, HintBox } from './Hand';
 import { MirrorPanel, TopLeft, TopRight } from './Hud';
 import { spotFor } from './layout';
 import { ActBanners, Pops, Toast, VicePicker } from './Overlays';
-import { LostScreen, Results } from './Results';
+import { Results } from './Results';
+import { RunEnd } from '../run/RunEnd';
+import { PhaseBanner } from './Overlays';
 import { CallWidget, PlaceCard, SitterArt, Tells } from './Seat';
 import { TutorialTip } from './Tutorial';
 import { Aims, ArcanaPopover, MagicianPicker } from './Items';
@@ -285,6 +287,7 @@ export function BattleScreen() {
       <ActBanners g={g} b={b} />
       <Pops g={g} b={b} />
       <Toast g={g} />
+      <PhaseBanner g={g} b={b} />
       {note && (
         <div
           className="toast"
@@ -336,7 +339,7 @@ export function BattleScreen() {
       )}
       {ui.dev && <DevPanel g={g} b={b} />}
       {g.reward && <Results g={g} b={b} />}
-      {b.phase === 'lost' && <LostScreen g={g} b={b} />}
+      {b.phase === 'lost' && <RunEnd g={g} />}
 
       <Vignette strength={0.45} />
       {settings.atmosphere && <Grain opacity={0.2} />}

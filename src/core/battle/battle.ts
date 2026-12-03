@@ -34,6 +34,7 @@ import { liarChance } from '../sitters/liar';
 import { intentOdds } from '../sitters/odds';
 import {
   AXES,
+  type Axis,
   type Letter,
   POLES,
   ROMAN,
@@ -50,7 +51,7 @@ import {
 } from '../sitters/tells';
 import { isImpossibleClaim, isTruthfulClaim, claimPressure, liarOutcome } from './claims';
 import { applyPressure, computePressure, temperamentSuit, type PressureCalc } from './pressure';
-import type { Battle, CardInst, Foe, PendingClaim, ScoreView, TurnFx } from './types';
+import type { Battle, BattleMods, CardInst, Foe, PendingClaim, ScoreView, TurnFx } from './types';
 
 const T = BALANCE;
 
@@ -102,12 +103,50 @@ function itemNote(g: GameState, name: string, text: string): void {
 
 // ---- setup
 
+export const NO_MODS: BattleMods = {
+  freeRead: false,
+  nerveTurn1: 0,
+  drawTurn1: 0,
+  revealEach: 0,
+  insightStart: 0,
+  jackGuard: 0,
+  foePress: 0,
+  foeGuardValue: 0,
+  foeGuardStart: 0,
+  foeComposure: 1,
+  handMult: 1,
+  tellMult: 1,
+  honestTells: false,
+  rightBonus: 0,
+  wrongExtra: 0,
+};
+
+const MULT_MODS = new Set(['foeComposure', 'handMult', 'tellMult']);
+
+// stack modifiers: multipliers multiply, flags or, numbers add (insightStart keeps the higher)
+export function mergeMods(...list: (Partial<BattleMods> | null | undefined)[]): BattleMods {
+  const out: Record<string, number | boolean> = { ...NO_MODS };
+  for (const m of list) {
+    if (!m) continue;
+    for (const [k, v] of Object.entries(m)) {
+      if (typeof v === 'boolean') out[k] = (out[k] as boolean) || v;
+      else if (MULT_MODS.has(k)) out[k] = (out[k] as number) * v;
+      else if (k === 'insightStart') out[k] = Math.max(out[k] as number, v);
+      else out[k] = (out[k] as number) + v;
+    }
+  }
+  return out as unknown as BattleMods;
+}
+
 export interface BattleSetup {
   kind: Tier;
   name: string;
   foes: string[];
   tutorial?: boolean;
   knownVices?: string[]; // sitters whose core the Almanac already knows
+  mods?: Partial<BattleMods>;
+  bossMask?: string; // the boss's starting mask, rolled at run start
+  studied?: Axis[]; // boss letters Jack studied at the Rest
 }
 
 function rollRange(g: GameState, r: readonly [number, number]): number {
@@ -117,16 +156,22 @@ function rollRange(g: GameState, r: readonly [number, number]): number {
 function makeFoe(g: GameState, id: string, seat: number, setup: BattleSetup): Foe {
   const def = sitterDef(id);
   const tut = setup.tutorial && def.tutorialMask;
-  const profile = tut
-    ? parseProfile(def.tutorialMask!, def.vice)
+  const isBoss = setup.kind === 'boss';
+  const mask = tut ? def.tutorialMask! : isBoss && setup.bossMask ? setup.bossMask : null;
+  const profile = mask
+    ? parseProfile(mask, def.vice)
     : { ...randomProfile(g.rng.run), vice: def.vice };
   const tier = T.tiers[setup.kind];
-  const composure = tut ? T.tutorial.composure : rollRange(g, tier.composure);
+  const mods = mergeMods(setup.mods);
+  const composure = Math.round(
+    (tut ? T.tutorial.composure : rollRange(g, tier.composure)) * mods.foeComposure,
+  );
   const dossier = newDossier();
   if (setup.knownVices?.includes(id)) {
     revealVice(dossier, def.vice);
     dossier.viceFromAlmanac = true;
   }
+  if (isBoss) for (const a of setup.studied ?? []) reveal(dossier, profile, a);
   return {
     id,
     seat,
@@ -134,9 +179,9 @@ function makeFoe(g: GameState, id: string, seat: number, setup: BattleSetup): Fo
     profile,
     composure,
     maxComposure: composure,
-    guard: tier.startGuard,
-    pressValue: tut ? T.tutorial.press : rollRange(g, tier.press),
-    guardValue: tut ? T.tutorial.guard : rollRange(g, tier.guard),
+    guard: tier.startGuard + mods.foeGuardStart,
+    pressValue: (tut ? T.tutorial.press : rollRange(g, tier.press)) + mods.foePress,
+    guardValue: (tut ? T.tutorial.guard : rollRange(g, tier.guard)) + mods.foeGuardValue,
     suspicion: 0,
     intent: 'guard',
     viceMove: false,
@@ -162,6 +207,7 @@ function makeFoe(g: GameState, id: string, seat: number, setup: BattleSetup): Fo
       seeNext: false,
     },
     giftGiven: false,
+    boss: isBoss ? { phase: 1, phase2Turns: 0, rerolled: [] } : null,
   };
 }
 
@@ -201,17 +247,21 @@ export function startBattle(g: GameState, setup: BattleSetup): void {
       liesCaught: 0,
     },
     exposeNext: 0,
-    once: { barrister: false, magistrate: false, veil: false, monocle: false },
+    once: { barrister: false, magistrate: false, veil: false, monocle: false, freeRead: false },
+    mods: mergeMods(setup.mods),
   };
   g.run.stats.battles++;
   for (const id of setup.foes) if (!g.run.met.includes(id)) g.run.met.push(id);
   const b = g.battle;
   if (hasKeepsake(g, 'penny')) b.insight = T.keepsakes.pennyInsight;
+  if (b.mods.insightStart) b.insight = Math.max(b.insight, b.mods.insightStart);
   if (hasTrade(g, 'ESFJ')) {
     for (const f of b.foes) revealRandom(g, f);
     itemNote(g, 'ESFJ The Innkeeper', 'One letter of each sitter, on the house.');
   }
+  for (let i = 0; i < b.mods.revealEach; i++) for (const f of b.foes) revealRandom(g, f);
   startTurn(g);
+  b.guard += b.mods.jackGuard;
 }
 
 // ---- shared effects
@@ -310,8 +360,25 @@ export function tilt(g: GameState, f: Foe): void {
   }
 }
 
+// at half Composure the boss changes 2 letters of her mask and starts reading Jack back
+function checkBossPhase(g: GameState, f: Foe): void {
+  const B = T.boss;
+  if (!f.boss || f.boss.phase !== 1 || f.composure <= 0) return;
+  if (f.composure > f.maxComposure * B.phase2At) return;
+  const axes = shuffle(g.rng.run, [...AXES]).slice(0, B.rerollLetters);
+  for (const a of axes) {
+    (f.profile as unknown as Record<Axis, Letter>)[a] = pick(g.rng.run, POLES[a]);
+    delete f.dossier.revealed[a];
+    f.dossier.ev[a] = [0, 0];
+  }
+  f.boss = { phase: 2, phase2Turns: 0, rerolled: axes };
+  f.read = false;
+  emit(g, { type: 'phase', foeId: f.id, axes });
+}
+
 function checkBroken(g: GameState, f: Foe): void {
   const b = battle(g);
+  checkBossPhase(g, f);
   if (f.status === 'active' && f.composure <= 0) {
     f.status = 'broken';
     b.results.push({ id: f.id, how: 'broken' });
@@ -356,12 +423,15 @@ function takesMult(f: Foe): number {
 
 // ---- tells
 
-function canTell(b: Battle, _f: Foe): boolean {
-  return b.kind !== 'boss';
+// the boss shows nothing in phase 1
+function canTell(_b: Battle, f: Foe): boolean {
+  return !f.boss || f.boss.phase === 2;
 }
 
 export function tellMult(g: GameState, b: Battle): number {
-  return T.tiers[b.kind].tellMult * (hasTrade(g, 'ENFP') ? T.trades.showmanTells : 1);
+  return (
+    T.tiers[b.kind].tellMult * b.mods.tellMult * (hasTrade(g, 'ENFP') ? T.trades.showmanTells : 1)
+  );
 }
 
 // The Cartographer shows a lean after one net tell instead of two
@@ -419,7 +489,8 @@ function showTells(g: GameState, f: Foe): void {
   } else {
     const forceLie = isTilted(f) && f.profile.vice === 3;
     const showMult = hasTrade(g, 'ENFP') ? T.trades.showmanTells : 1;
-    const t = rollIntentTell(g.rng.tells, f.profile, f.intent, forceLie, showMult);
+    let t = rollIntentTell(g.rng.tells, f.profile, f.intent, forceLie, showMult);
+    if (b.mods.honestTells && t.says && !t.honest) t = honestTell(g.rng.tells, f.intent);
     f.tell = { ...t, confirmed: false };
     const note = intentNote(t.says, f);
     f.dossier.tells.push({
@@ -469,7 +540,9 @@ function chooseIntent(g: GameState, f: Foe): void {
   } else {
     f.viceMove = false;
     f.shutDownSkip = false;
-    const forced = f.fx.mustPress ? 'press' : f.fx.repeat && last ? last : null;
+    const bossProbe =
+      f.boss?.phase === 2 && f.boss.phase2Turns % T.boss.probeEvery === 0 ? 'probe' : null;
+    const forced = bossProbe ?? (f.fx.mustPress ? 'press' : f.fx.repeat && last ? last : null);
     const probs = intentPolicy(f.profile, {
       last,
       cycleNext: f.cycle[f.cycleIdx % 3],
@@ -484,6 +557,7 @@ function chooseIntent(g: GameState, f: Foe): void {
   f.fx.mustPress = false;
   f.fx.repeat = false;
   f.fx.noGuard = false;
+  if (f.boss?.phase === 2) f.boss.phase2Turns++;
 }
 
 export function startTurn(g: GameState): void {
@@ -494,6 +568,7 @@ export function startTurn(g: GameState): void {
   if (b.turn === 1) {
     if (hasKeepsake(g, 'thimble')) b.nerve += T.keepsakes.thimbleNerve;
     if (hasKeepsake(g, 'watch')) b.nerve += T.keepsakes.thimbleNerve;
+    b.nerve += b.mods.nerveTurn1;
   }
   b.turnFx = freshTurnFx();
   b.lockedThisTurn = false;
@@ -501,7 +576,8 @@ export function startTurn(g: GameState): void {
   b.committed = [];
   b.claim = null;
   emit(g, { type: 'turn', turn: b.turn });
-  drawCards(b.piles, T.turn.draw, T.turn.handLimit, g.rng.deck);
+  const extra = b.turn === 1 ? b.mods.drawTurn1 : 0;
+  drawCards(b.piles, T.turn.draw + extra, T.turn.handLimit, g.rng.deck);
   if (b.exposeNext > 0) {
     const open = b.piles.hand.filter((c) => !c.exposed && !c.gift);
     for (const c of shuffle(g.rng.fx, open).slice(0, b.exposeNext)) {
@@ -610,16 +686,25 @@ export type ActError =
   | 'arcana';
 
 // why a card is cheaper right now, if it is
-export function freeReason(g: GameState): string | null {
+export function freeReason(g: GameState, c?: CardInst): string | null {
   const b = g.battle;
   if (!b) return null;
   if (hasKeepsake(g, 'monocle') && !b.once.monocle) return 'Cracked Monocle';
   if (hasTrade(g, 'ISTP') && b.turnFx.castCount === 0) return 'ISTP The Locksmith';
+  if (c && b.mods.freeRead && !b.once.freeRead && CARD_DEFS[c.def].type === 'read')
+    return 'The reading';
   return null;
 }
 
+// printed cost after a Rest upgrade (Needle upgrades add Pressure instead)
+export function baseCost(c: { def: string; upgraded?: boolean }): number {
+  const cost = CARD_DEFS[c.def].cost;
+  if (!c.upgraded || c.def === 'needle') return cost;
+  return Math.max(0, cost - T.rest.upgradeCost);
+}
+
 export function cardCost(g: GameState, c: CardInst): number {
-  return freeReason(g) ? 0 : CARD_DEFS[c.def].cost;
+  return freeReason(g, c) ? 0 : baseCost(c);
 }
 
 function targetFor(b: Battle, targetId: string | undefined): Foe | null {
@@ -651,7 +736,7 @@ export function castCard(
   const c = findInHand(b.piles, uid);
   if (!c || b.committed.includes(uid)) return 'card';
   const def = CARD_DEFS[c.def];
-  const free = freeReason(g);
+  const free = freeReason(g, c);
   const cost = cardCost(g, c);
   if (cost > b.nerve) return 'nerve';
   const f = def.target === 'sitter' ? targetFor(b, targetId) : null;
@@ -662,7 +747,8 @@ export function castCard(
   castFromHand(b.piles, uid);
   b.turnFx.castCount++;
   b.once.monocle = true;
-  if (free && def.cost > 0) itemNote(g, free, `${def.name} cost nothing.`);
+  if (def.type === 'read') b.once.freeRead = true;
+  if (free && baseCost(c) > 0) itemNote(g, free, `${def.name} cost nothing.`);
   const text = applyAbility(g, c, f, vice);
   emit(g, { type: 'cast', cardId: c.def, targetId: f?.id, text });
 
@@ -844,7 +930,7 @@ function handMult(g: GameState, b: Battle, f: Foe): number {
     hasTrade(g, 'ENTJ') && f.composure < f.maxComposure * T.trades.admiralBelow
       ? T.trades.admiralMult
       : 1;
-  return (b.turnFx.raise ? T.cards.raiseMult : 1) * takesMult(f) * admiral;
+  return (b.turnFx.raise ? T.cards.raiseMult : 1) * takesMult(f) * admiral * b.mods.handMult;
 }
 
 // live preview for the Hand tray (Resonance only when Jack knows their group)
@@ -1173,8 +1259,13 @@ export function lockRead(
   // revealed letters always fill in
   const full: LockGuess = { ...guess };
   for (const a of AXES) if (f.dossier.revealed[a]) full[a] = f.dossier.revealed[a];
-  const res = judgeLock(f.profile, full, vice);
+  let res = judgeLock(f.profile, full, vice);
   if (res === 'invalid') return 'invalid';
+  // the boss can only be Understood once she shows her second face
+  if (res === 'understood' && f.boss?.phase === 1) {
+    res = 'read';
+    itemNote(g, sitterDef(f.id).short, 'Not behind the Veil. Bring her to half, then try again.');
+  }
   b.nerve -= T.lock.nerve;
   b.lockedThisTurn = true;
   if (res === 'understood') {
@@ -1234,7 +1325,7 @@ function resolvePrediction(g: GameState, f: Foe): boolean {
   const right = predicted === f.intent;
   const before = b.insight;
   if (right) {
-    let gain = f.read ? T.insight.rightRead : T.insight.right;
+    let gain = (f.read ? T.insight.rightRead : T.insight.right) + b.mods.rightBonus;
     if (b.confirmation) {
       gain += T.cards.confirmationBonus - T.insight.right;
       b.confirmation = false;
@@ -1249,7 +1340,7 @@ function resolvePrediction(g: GameState, f: Foe): boolean {
     } else if (hasKeepsake(g, 'veil') && !b.once.veil) {
       b.once.veil = true;
       itemNote(g, "Solenne's Veil", 'The Veil hides your mistake.');
-    } else loseInsight(g, T.insight.wrong, 'wrong call');
+    } else loseInsight(g, T.insight.wrong + b.mods.wrongExtra, 'wrong call');
     b.stats.wrongCalls++;
     g.run.stats.wrongCalls++;
   }
@@ -1314,6 +1405,9 @@ function foeAct(g: GameState, f: Foe): void {
       if (right) {
         f.fx.seeNext = true;
         text = `${name} probes and finds nothing. You'll see their next move.`;
+      } else if (f.boss?.phase === 2) {
+        b.exposeNext++;
+        text = `${name} reads you back. One of your next cards is Exposed.`;
       } else if (b.insight >= T.probe.stealWhenInsightAtLeast) {
         loseInsight(g, T.probe.stealInsight, 'probed');
         text = `${name} probes you and takes ${T.probe.stealInsight} Insight.`;

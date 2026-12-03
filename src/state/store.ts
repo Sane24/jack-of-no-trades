@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { startBattle } from '../core/battle/battle';
-import { type GameState, newGame } from '../core/game';
+import { type GameState } from '../core/game';
+import { nodeById, startRun } from '../core/run/map';
 import { deserialize, serialize } from '../core/run/save';
 import { randomSeed } from '../core/rng';
 
@@ -8,7 +8,7 @@ const SETTINGS_KEY = 'jnt.settings';
 const RUN_KEY = 'jnt.run';
 const OLD_V1_SAVE = 'jnt.save';
 
-export type Screen = 'title' | 'battle';
+export type Screen = 'title' | 'run';
 export type AnimSpeed = 1 | 2 | 0; // 0 = instant
 
 export interface Settings {
@@ -94,15 +94,24 @@ const UI0: UiState = {
   hoverFoe: null,
 };
 
+function runOver(g: GameState): boolean {
+  return g.run.self <= 0 || g.battle?.phase === 'lost' || g.stop.at === 'end';
+}
+
 function saveLabel(g: GameState | null): string | null {
-  if (!g?.battle) return null;
-  const b = g.battle;
-  if (b.phase === 'lost' || g.run.self <= 0) return null;
-  return `SPREAD I · ${b.name.toUpperCase()} · TURN ${b.turn}`;
+  if (!g || runOver(g)) return null;
+  const s = g.stop;
+  if (g.battle) return `SPREAD I · ${g.battle.name.toUpperCase()} · TURN ${g.battle.turn}`;
+  if (s.at === 'starter') return 'SPREAD I · CHOOSING A MASK';
+  if (s.at === 'map') return 'SPREAD I · THE MAP';
+  if (s.at === 'bossIntro') return 'SPREAD I · X OUTCOME';
+  const id = g.run.map.path[g.run.map.path.length - 1];
+  const n = id ? nodeById(g, id) : undefined;
+  return n ? `SPREAD I · ${n.id} ${n.position.toUpperCase()}` : 'SPREAD I';
 }
 
 function persist(g: GameState | null): void {
-  if (!g || g.run.self <= 0 || g.battle?.phase === 'lost') {
+  if (!g || runOver(g)) {
     writeStorage(RUN_KEY, null);
     return;
   }
@@ -125,10 +134,6 @@ interface Store {
   seeTip: (id: string) => void;
 }
 
-export function tutorialSetup(g: GameState): void {
-  startBattle(g, { kind: 'duel', name: 'IV Past', foes: ['penhallow'], tutorial: true });
-}
-
 export const useStore = create<Store>((set, get) => ({
   screen: 'title',
   game: null,
@@ -148,16 +153,16 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   newRun: (seed) => {
-    const g = newGame(seed ?? randomSeed());
-    tutorialSetup(g);
+    // the meta layer (M6) will pass the run number and unlocked starters
+    const g = startRun(seed ?? randomSeed(), { runNumber: 1 });
     persist(g);
-    set({ game: g, screen: 'battle', ui: UI0, savedLabel: saveLabel(g), runKey: get().runKey + 1 });
+    set({ game: g, screen: 'run', ui: UI0, savedLabel: saveLabel(g), runKey: get().runKey + 1 });
   },
 
   continueRun: () => {
     const g = deserialize(readStorage(RUN_KEY));
     if (!g) return;
-    set({ game: g, screen: 'battle', ui: UI0, runKey: get().runKey + 1 });
+    set({ game: g, screen: 'run', ui: UI0, runKey: get().runKey + 1 });
   },
 
   toTitle: () => set({ screen: 'title', ui: UI0, savedLabel: saveLabel(get().game) }),

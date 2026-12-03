@@ -17,10 +17,13 @@ export function TopLeft({ g, b }: { g: GameState; b: Battle }) {
     if (e.type === 'insight' || e.type === 'call') setBump((x) => x + 1);
   });
   const maxNerve = Math.max(BALANCE.turn.nerve, b.nerve);
+  const bossPhase = b.foes.find((f) => f.boss)?.boss?.phase ?? 0;
   return (
     <div className="hud-tl" role="status" aria-label="Turn, Insight and Nerve">
       <span className="hud-label">
         SPREAD I · {b.name.toUpperCase()} · TURN {b.turn}
+        {bossPhase === 1 && ' · THE VEIL'}
+        {bossPhase === 2 && ' · PHASE 2'}
       </span>
       <div className="hud-tl-row">
         <span

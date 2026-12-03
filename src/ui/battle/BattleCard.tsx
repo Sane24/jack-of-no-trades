@@ -1,5 +1,7 @@
 import type { CSSProperties, PointerEvent as RPointerEvent } from 'react';
 import { CARD_DEFS } from '../../core/content/cards';
+import { baseCost } from '../../core/battle/battle';
+import { BALANCE } from '../../core/content/balance';
 import { rankLabel, cardName, makeCard } from '../../core/cards/playing';
 import { sitterDef } from '../../core/content/sitters';
 import { SuitGlyph } from '../art/Cards';
@@ -22,7 +24,7 @@ function cardLabel(c: CardFace): string {
   const def = CARD_DEFS[c.def];
   const gift = c.gift ? `, a gift from ${sitterDef(c.gift).name}` : '';
   const exposed = c.exposed ? ', Exposed: scores half' : '';
-  return `${def.name}, ${cardName(makeCard(c.rank, c.suit))}${gift}, costs ${def.cost} Nerve: ${def.long}${exposed}`;
+  return `${def.name}, ${cardName(makeCard(c.rank, c.suit))}${gift}, costs ${baseCost(c)} Nerve${c.upgraded ? ', upgraded' : ''}: ${def.long}${exposed}`;
 }
 
 interface Props {
@@ -69,7 +71,7 @@ export function BattleCard({
             <SuitGlyph suit={card.suit} color={ink(card.suit)} />
           </svg>
         </span>
-        <span className={`bc-cost ${free ? 'free' : ''}`}>{free ? 0 : def.cost}</span>
+        <span className={`bc-cost ${free ? 'free' : ''}`}>{free ? 0 : baseCost(card)}</span>
       </span>
       <span className="bc-art">
         <CardArt icon={def.icon} size={card.gift ? 32 : 38} />
@@ -83,8 +85,13 @@ export function BattleCard({
       <span className="bc-foot">
         <span className="bc-name">
           {def.name.replace(' Statement', '').replace(' of the Fool', '')}
+          {card.upgraded ? '+' : ''}
         </span>
-        <span className="bc-text">{def.text}</span>
+        <span className="bc-text">
+          {card.upgraded && card.def === 'needle'
+            ? def.text.replace(/\d+/, String(BALANCE.cards.needle + BALANCE.cards.needleUpgrade))
+            : def.text}
+        </span>
       </span>
     </button>
   );

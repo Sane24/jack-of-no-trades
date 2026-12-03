@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CARD_DEFS } from '../../core/content/cards';
-import { cardCost } from '../../core/battle/battle';
+import { baseCost, cardCost } from '../../core/battle/battle';
 import type { Battle } from '../../core/battle/types';
 import type { GameState } from '../../core/game';
 import { useStore } from '../../state/store';
@@ -73,7 +73,7 @@ export function Hand({ g, b, onCast, onCommit }: Props) {
         const def = CARD_DEFS[c.def];
         const cost = cardCost(g, c);
         const poor = cost > b.nerve;
-        const free = cost < def.cost;
+        const free = cost < baseCost(c);
         const isDragged = drag?.uid === c.uid;
         const dy = isDragged ? Math.min(0, drag.dy) : 0;
         const lift = ui.selected === c.uid || ui.targeting?.uid === c.uid ? -24 : 0;
@@ -109,7 +109,7 @@ export function Hand({ g, b, onCast, onCommit }: Props) {
               disabled={!myTurn}
               className={`${ui.selected === c.uid ? 'selected' : ''} ${ui.targeting?.uid === c.uid ? 'armed' : ''}`}
               style={{ left: 0, top: 0, transform: `rotate(${isDragged ? 0 : p.rot}deg)` }}
-              tip={`${def.name} (${def.cost} Nerve): ${def.long} Click to cast. Drag up or shift-click to commit.${poor ? ' Not enough Nerve to cast.' : ''}`}
+              tip={`${def.name} (${baseCost(c)} Nerve): ${def.long} Click to cast. Drag up or shift-click to commit.${poor ? ' Not enough Nerve to cast.' : ''}`}
               onPointerDown={(e) => {
                 if (!myTurn || e.button !== 0) return;
                 if (e.shiftKey) {

@@ -202,3 +202,59 @@ export function VicePicker({
     </div>
   );
 }
+
+// Flow08: at half Composure the boss changes her mask
+export function PhaseBanner({ g, b }: { g: GameState; b: Battle }) {
+  const [shown, setShown] = useState<{ foeId: string; axes: string[] } | null>(null);
+  useNewEvents(g.events, (e) => {
+    if (e.type === 'phase') setShown({ foeId: e.foeId, axes: e.axes });
+  });
+  if (!shown) return null;
+  const f = b.foes.find((x) => x.id === shown.foeId);
+  if (!f) return null;
+  const tiles = (['ei', 'sn', 'tf', 'jp'] as const).map((a) => ({
+    a,
+    letter: f.dossier.revealed[a] ?? null,
+    rerolled: shown.axes.includes(a),
+  }));
+  return (
+    <div className="overlay phase-overlay" role="dialog" aria-label="She changes her mask">
+      <div className="phase-box">
+        <span className="hud-label">BOSS · PHASE 2 · AT HALF COMPOSURE</span>
+        <h2>She changes her mask</h2>
+        <div className="phase-cols">
+          <div className="phase-card done">
+            <span className="hud-label">PHASE 1 · THE VEIL</span>
+            <p>No tells at all. You read her only from what she plays.</p>
+          </div>
+          <div className="phase-card now">
+            <span className="hud-label">PHASE 2 · SHE READS YOU BACK</span>
+            <p>
+              Re-rolls 2 letters of her mask. Probes every other turn: Exposes a card. Her tells
+              come back. Some lie.
+            </p>
+          </div>
+        </div>
+        <div className="phase-tiles" aria-label="Her mask now">
+          {tiles.map((t) => (
+            <span
+              key={t.a}
+              className={`phase-tile ${t.rerolled ? 'cracked' : t.letter ? '' : 'unknown'}`}
+            >
+              {t.letter ?? '?'}
+            </span>
+          ))}
+        </div>
+        <p className="phase-foot">
+          {f.dossier.viceRevealed
+            ? `Her Vice stays ${ROMAN[f.profile.vice]}, ${VICE_NAMES[f.profile.vice]}. `
+            : 'Her Vice does not change. '}
+          Re-read the 2 new letters, then Lock all 4 to Understand her.
+        </p>
+        <button type="button" className="btn btn-primary" onClick={() => setShown(null)}>
+          Read her again
+        </button>
+      </div>
+    </div>
+  );
+}

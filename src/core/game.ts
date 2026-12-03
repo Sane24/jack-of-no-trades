@@ -2,8 +2,10 @@ import { BALANCE, type Intent } from './content/balance';
 import { type CardSpec, STARTER_DECK } from './content/cards';
 import type { Battle } from './battle/types';
 import { type Rng, fork } from './rng';
+import type { BossPlan, PendingMods, RunMap, Stop } from './run/types';
+import type { Axis } from './sitters/profile';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface Rngs {
   deck: Rng;
@@ -33,8 +35,13 @@ export interface RunState {
   trades: string[];
   arcana: string[];
   keepsakes: string[];
-  node: string;
+  map: RunMap;
+  boss: BossPlan;
+  nextMods: PendingMods; // the Cartomancer's reading, for the next battle
   met: string[]; // sitters already faced this run
+  understoodIds: string[];
+  understanding: number; // earned this run (banked by the meta layer)
+  pages: string[]; // story and lore pages unlocked this run
   stats: RunStats;
 }
 
@@ -77,6 +84,7 @@ export type GameEvent = { id: number } & (
   | { type: 'gift'; foeId: string }
   | { type: 'exposed'; text: string }
   | { type: 'item'; name: string; text: string }
+  | { type: 'phase'; foeId: string; axes: Axis[] }
   | { type: 'note'; text: string }
 );
 
@@ -91,6 +99,7 @@ export interface GameState {
   seed: number;
   rng: Rngs;
   run: RunState;
+  stop: Stop;
   battle: Battle | null;
   reward: BattleReward | null;
   eventId: number;
@@ -121,8 +130,13 @@ export function newGame(seed: number, runNumber = 1): GameState {
       trades: [],
       arcana: [],
       keepsakes: [],
-      node: 'past',
+      map: { nodes: [], step: 0, path: [] },
+      boss: { id: 'solenne', mask: 'INFJ', studied: [], known: false, hint: null },
+      nextMods: null,
       met: [],
+      understoodIds: [],
+      understanding: 0,
+      pages: [],
       stats: {
         battles: 0,
         understood: 0,
@@ -134,6 +148,7 @@ export function newGame(seed: number, runNumber = 1): GameState {
         selfLost: {},
       },
     },
+    stop: { at: 'map' },
     battle: null,
     reward: null,
     eventId: 0,

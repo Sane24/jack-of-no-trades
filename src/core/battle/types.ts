@@ -1,7 +1,7 @@
 import type { Intent, Tier } from '../content/balance';
 import type { CardSpec } from '../content/cards';
 import type { Dossier } from '../reads';
-import type { Profile } from '../sitters/profile';
+import type { Axis, Profile } from '../sitters/profile';
 
 export interface CardInst extends CardSpec {
   uid: number;
@@ -35,6 +35,32 @@ export interface FoeFx {
 
 export type FoeStatus = 'active' | 'broken' | 'understood';
 
+// the boss: phase 1 hides every tell, phase 2 changes 2 letters and probes every other turn
+export interface BossState {
+  phase: 1 | 2;
+  phase2Turns: number; // her turns since phase 2 began
+  rerolled: Axis[];
+}
+
+// battle modifiers from fortunes and map positions (identity values mean no change)
+export interface BattleMods {
+  freeRead: boolean; // the first Read card cast is free
+  nerveTurn1: number;
+  drawTurn1: number;
+  revealEach: number; // letters of each sitter revealed at the start
+  insightStart: number; // 0 = the normal start
+  jackGuard: number; // Guard for the first round of sitter actions
+  foePress: number;
+  foeGuardValue: number;
+  foeGuardStart: number;
+  foeComposure: number; // multiplier
+  handMult: number;
+  tellMult: number;
+  honestTells: boolean; // every intent tell is honest
+  rightBonus: number;
+  wrongExtra: number;
+}
+
 export interface Foe {
   id: string;
   seat: number;
@@ -62,6 +88,7 @@ export interface Foe {
   dossier: Dossier;
   fx: FoeFx;
   giftGiven: boolean;
+  boss: BossState | null;
 }
 
 export type Phase = 'player' | 'foes' | 'liar' | 'won' | 'lost';
@@ -103,6 +130,7 @@ export interface OnceUsed {
   magistrate: boolean;
   veil: boolean;
   monocle: boolean;
+  freeRead: boolean;
 }
 
 export interface BattleStats {
@@ -146,4 +174,5 @@ export interface Battle {
   stats: BattleStats;
   exposeNext: number; // cards to Expose when Jack next draws (PROBE)
   once: OnceUsed;
+  mods: BattleMods;
 }

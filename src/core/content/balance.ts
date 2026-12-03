@@ -193,8 +193,50 @@ export const BALANCE = {
     breakCoin: 12,
     understandCoin: 6,
     eliteCoin: 10,
+    bossCoin: 20, // on top of the Break coin
     cardChoices: 3,
     understandPoints: 1,
+    bossBeaten: 3, // Understanding for beating the boss
+    bossUnderstood: 3, // extra Understanding for Understanding her
+  },
+
+  map: {
+    // VII Self: "two tougher sitters"
+    lateTable: { foeComposure: 1.25, foePress: 1, foeGuardValue: 1 },
+  },
+
+  shop: {
+    cards: 3,
+    cardPrice: [5, 7] as readonly [number, number],
+    tradePrice: 8,
+    keepsakePrice: 8,
+    arcanaPrice: 4,
+    removePrice: 6,
+    reshufflePrice: 2,
+  },
+
+  pawn: {
+    arcanaPrice: 4,
+    sellTrade: 6,
+    removePrice: 5,
+  },
+
+  rest: {
+    healFrac: 0.3,
+    upgradeCost: 1, // non-Needle upgrades cost this much less (min 0)
+  },
+
+  events: {
+    watchStrain: 8,
+    mirrorStrain: 5,
+    mirrorHeal: 5,
+    portraitCoin: 8, // if both Arcana slots are full
+  },
+
+  boss: {
+    phase2At: 0.5,
+    rerollLetters: 2,
+    probeEvery: 2, // phase 2: PROBE on every 2nd turn, starting with the first
   },
 
   // UI pacing in milliseconds at 1x speed

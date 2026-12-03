@@ -17,15 +17,46 @@ import { shuffle } from '../../core/rng';
 import './dev.css';
 
 // dev only: jump straight into a battle with the current run
-function startFresh(g: GameState, kind: 'table' | 'elite' | 'duel'): void {
+function startFresh(g: GameState, kind: 'table' | 'elite' | 'duel' | 'boss'): void {
   const ids = shuffle(
     g.rng.run,
     ROSTER_IDS.filter((id) => id !== 'penhallow'),
   );
   g.reward = null;
+  if (kind === 'boss') {
+    startBattle(g, {
+      kind: 'boss',
+      name: 'X Outcome',
+      foes: ['solenne'],
+      bossMask: g.run.boss.mask,
+      studied: g.run.boss.studied,
+    });
+    g.stop = { at: 'battle', node: 'X' };
+    return;
+  }
   const foes = kind === 'table' ? ids.slice(0, 2) : ids.slice(0, 1);
   const name = kind === 'table' ? 'I+II Present' : kind === 'elite' ? 'III Root' : 'Duel';
   startBattle(g, { kind, name, foes });
+  g.stop = { at: 'battle', node: 'dev' };
+}
+
+// dev only: knock every sitter down to a share of their Composure (1 = untouched, 0 = broken)
+function hurtAll(g: GameState, frac: number): void {
+  const b = battle(g);
+  for (const f of b.foes) {
+    if (f.status !== 'active') continue;
+    f.composure = Math.max(frac > 0 ? 1 : 0, Math.floor(f.maxComposure * frac));
+    f.guard = 0;
+  }
+  if (frac === 0) {
+    for (const f of b.foes) {
+      if (f.status !== 'active') continue;
+      f.status = 'broken';
+      b.results.push({ id: f.id, how: 'broken' });
+      g.run.stats.broken++;
+    }
+    b.phase = 'won';
+  }
 }
 
 export function DevPanel({ g, b }: { g: GameState; b: Battle }) {
@@ -230,6 +261,15 @@ export function DevPanel({ g, b }: { g: GameState; b: Battle }) {
         </button>
         <button type="button" onClick={() => act((gg) => startFresh(gg, 'duel'))}>
           Random duel
+        </button>
+        <button type="button" onClick={() => act((gg) => startFresh(gg, 'boss'))}>
+          Boss
+        </button>
+        <button type="button" onClick={() => act((gg) => hurtAll(gg, 0.51))}>
+          Sitters to 51%
+        </button>
+        <button type="button" onClick={() => act((gg) => hurtAll(gg, 0))}>
+          Win now
         </button>
       </div>
       <div className="dev-sub">BOT</div>

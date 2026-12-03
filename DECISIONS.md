@@ -99,3 +99,22 @@ Already matching, kept as is: RNG, evaluator, profiles, trait tells, dossier evi
 - Free casts (Locksmith, Cracked Monocle) show as a teal 0 in the card's cost circle.
 - With three Trades worn, a new one waits on the reward screen: swap one out or keep yours.
 - Elites give one of four Keepsakes (Monocle, Thimble, Penny, Marked Deck); the Veil and the Watch come from the boss and the Widow's Watch event.
+
+## M5: the run
+- Every battle's sitters are drawn when the run starts, without repeats; the map shows who sits at a card once it is open. The boss's starting mask is rolled then too, so the Rest can study it.
+- The fork cards are both open at their step; taking one closes the other for the run.
+- VII Self has 25% more Composure and +1 PRESS and GUARD ("two tougher sitters").
+- The 8 fortunes are 4 Past buffs and 4 Present twists; the Future is a third card from the other Majors that always reveals the boss and one hint about her Vice. A reshuffle redraws Past and Present only.
+- Fortune effects wait in the run and apply to the next battle node (the boss counts), then clear.
+- Shop and Pawnshop card removal is once per visit; the Pawnshop buys one Trade per visit.
+- A Trade bought with all slots full asks which one to give up, like the reward screen.
+- Rest upgrades: Needle +3 Pressure, every other card with a cost of 1 or more costs 1 less. Zero-cost cards cannot be sharpened. Upgraded cards show a "+".
+- Story choices never take Self below 1, so an event cannot end the run.
+- Every event writes its page to the run (for the Almanac in M6), except walking past the mirror and leaving the portrait.
+- The portrait asks for the Vice of a sitter met this run (not Fenn or Solenne). With both Arcana slots full, a right guess pays 8 coin.
+- Solenne's phase 2 re-rolls 2 random axes (a letter can come back the same), clears what Jack knew of them, and drops her Read status. Her PROBE always Exposes a card in phase 2.
+- A full, correct Lock on Solenne in phase 1 counts as a Read, with a note to bring her to half first.
+- The boss gives no card pick. Understanding her gives INFJ The Oracle and Solenne's Veil; breaking her gives a pool Keepsake and 20 extra coin. Beating her is +3 Understanding, Understanding her +3 more.
+- Understanding earned this run is shown on the run end; the meta layer (M6) banks it.
+- Run end buttons go to the title or a new Night until the Green Room arrives in M6.
+- Saves moved to version 3 (map and stop state); older saves are ignored.
