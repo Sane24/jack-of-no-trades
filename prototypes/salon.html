@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Salon · Jack of No Trades prototype</title>
+    <link rel="stylesheet" href="./common.css" />
+    <style>
+      .guests {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .guest {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .guest.sel {
+        border-color: var(--teal);
+        box-shadow: 0 0 0 1px var(--teal);
+      }
+      .g-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .g-name {
+        font-size: 23px;
+        font-weight: 700;
+      }
+      .pips {
+        display: inline-flex;
+        gap: 4px;
+      }
+      .pips i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 1px solid var(--gilt);
+        display: inline-block;
+      }
+      .pips i.on {
+        background: var(--gilt);
+      }
+      .notes {
+        font-size: 15px;
+        line-height: 1.3;
+        max-height: 210px;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        color: var(--bone);
+      }
+      .notes .n {
+        border-left: 2px solid rgba(201, 162, 78, 0.4);
+        padding-left: 8px;
+      }
+      .notes .n.react {
+        border-left-color: #f0a35a;
+      }
+      .notes .q {
+        font-family: 'Courier Prime', monospace;
+        font-size: 11px;
+        color: var(--gilt);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .notes .m {
+        color: var(--bone-dim);
+        font-style: italic;
+      }
+      .hint {
+        font-family: 'Courier Prime', monospace;
+        font-size: 11px;
+        color: var(--teal);
+        margin-left: 4px;
+        white-space: nowrap;
+      }
+      .stage {
+        margin-top: 16px;
+        min-height: 300px;
+      }
+      .q-row {
+        border-top: 1px solid rgba(201, 162, 78, 0.2);
+        padding: 9px 0;
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+      }
+      .q-row .btn {
+        text-align: left;
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .q-row .row {
+        flex-wrap: nowrap;
+      }
+      .q-row .row .btn {
+        flex: 1;
+      }
+      .exchange p {
+        font-size: 22px;
+        margin: 6px 0;
+      }
+      .exchange .you {
+        color: #a9c7ff;
+      }
+      .exchange .manner {
+        font-style: italic;
+        color: var(--bone-dim);
+        font-size: 19px;
+      }
+      .vig {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .vig img {
+        width: 180px;
+        border-radius: 8px;
+        border: 2px solid var(--gilt-dim);
+      }
+      .vig .text {
+        font-size: 23px;
+        margin-bottom: 10px;
+      }
+      .reacts {
+        margin: 10px 0 14px;
+        padding-left: 18px;
+        color: #f3cf9f;
+        font-size: 18px;
+      }
+      .acts {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: 640px;
+      }
+      .acts .btn {
+        text-align: left;
+        font-size: 19px;
+      }
+      .lockrow {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr) 200px;
+        gap: 16px;
+        align-items: start;
+        border-top: 1px solid rgba(201, 162, 78, 0.2);
+        padding: 12px 0;
+      }
+      .stamp {
+        display: inline-block;
+        border: 3px solid var(--teal);
+        color: var(--teal);
+        font: 700 18px 'Courier Prime', monospace;
+        padding: 3px 10px;
+        transform: rotate(-4deg);
+        letter-spacing: 0.12em;
+      }
+      .ok {
+        color: var(--teal);
+      }
+      .no {
+        color: var(--crimson);
+        text-decoration: line-through;
+      }
+      @media (max-width: 1000px) {
+        .guests,
+        .lockrow {
+          grid-template-columns: 1fr;
+        }
+        .q-row,
+        .vig {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="app"></div>
+    <script src="./common.js"></script>
+    <script>
+      (function () {
+        'use strict';
+        const P = window.JNT;
+        const CFG = { moments: 9, vignettesAfter: [2, 4, 6, 8], truth: 0.8, mannerTruth: 0.9, deepAfter: 2 };
+        const seed = P.seedFromUrl();
+        const R = P.rng(seed);
+        const app = document.getElementById('app');
+        const esc = P.esc;
+
+        // ---------- questions ----------
+        // each has two phrasings; the one you pick says something about you
+        const QS = [
+          {
+            id: 'q1', axis: 0, topic: 'How they recharge',
+            ph: [
+              { tag: 'S', text: `"What did you do last night, after this place closed?"` },
+              { tag: 'N', text: `"Picture a perfect evening off. Who is in it?"` },
+            ],
+            ans: { E: `Friends, noise, somewhere still open. Being alone makes me itch.`, I: `Nobody. A book, a lamp, my own quiet. Then I can face this again.` },
+          },
+          {
+            id: 'q2', axis: 0, topic: 'The crowd',
+            ph: [
+              { tag: 'E', text: `Call across the room: "Come settle a bet with us!"` },
+              { tag: 'I', text: `Wait until they step out: "Bit loud in there, isn't it?"` },
+            ],
+            ans: { E: `Loud? This is the good part. I could stay all night.`, I: `Very. I give it another hour, then I vanish.` },
+          },
+          {
+            id: 'q3', axis: 1, topic: 'Seeing or guessing',
+            ph: [
+              { tag: 'T', text: `"Be honest. Do you trust what you see, or what you guess?"` },
+              { tag: 'F', text: `"You notice things about people. How do you do it?"` },
+            ],
+            ans: { S: `What I see. Hands, chips, the facts on the table.`, N: `Guesses, mostly. I feel where things are going before they get there.` },
+          },
+          {
+            id: 'q4', axis: 1, topic: 'Tonight so far',
+            ph: [
+              { tag: 'J', text: `"Quick one: what is the first thing you noticed tonight?"` },
+              { tag: 'P', text: `"Tell me anything about tonight. Whatever comes to mind."` },
+            ],
+            ans: { S: `The host changed the curtains. Green, not blue. And the wine is cheaper.`, N: `That everyone is waiting for something to happen. I can't say what yet.` },
+          },
+          {
+            id: 'q5', axis: 2, topic: 'Hard choices',
+            ph: [
+              { tag: 'S', text: `"Last time you had to let someone down. How did you decide?"` },
+              { tag: 'N', text: `"Say you must pick: be right, or be kind. Which?"` },
+            ],
+            ans: { T: `Whatever is fair. Feelings pass. Bad decisions stay.`, F: `Kind. Being right is cold comfort if someone gets hurt.` },
+          },
+          {
+            id: 'q6', axis: 2, topic: 'Honest words',
+            ph: [
+              { tag: 'E', text: `Loudly: "Who here can take honest criticism? You?"` },
+              { tag: 'I', text: `Aside, quietly: "Can I tell you something honest?"` },
+            ],
+            ans: { T: `Please. Tell me straight. I would rather fix it.`, F: `Gently, if you can. I take things to heart.` },
+          },
+          {
+            id: 'q7', axis: 3, topic: 'Plans',
+            ph: [
+              { tag: 'T', text: `"Efficient question: do you plan your nights?"` },
+              { tag: 'F', text: `"Do you like knowing what's coming, or does that spoil it?"` },
+            ],
+            ans: { J: `Planned to the hour. I like to know where I'll be.`, P: `Plans? I came for one drink, three hours ago.` },
+          },
+          {
+            id: 'q8', axis: 3, topic: 'Calling it a night',
+            ph: [
+              { tag: 'J', text: `"When do you leave? Set time?"` },
+              { tag: 'P', text: `"Want to see where this night goes?"` },
+            ],
+            ans: { J: `Midnight. Always. My coat ticket is already out.`, P: `Who knows. Maybe sunrise. Maybe now.` },
+          },
+          {
+            id: 'want', axis: 'want', topic: 'What they want most', deep: true,
+            ph: [
+              { tag: 'T', text: `"What are you actually after? Tonight, and in general."` },
+              { tag: 'F', text: `"What would make you truly happy?"` },
+            ],
+          },
+          {
+            id: 'fear', axis: 'fear', topic: 'What they fear', deep: true,
+            ph: [
+              { tag: 'J', text: `"What is the one thing you avoid at all costs?"` },
+              { tag: 'P', text: `"What keeps you up at night? Anything?"` },
+            ],
+          },
+        ];
+        const WANT = {
+          1: `To get things right. Just once, completely right.`,
+          2: `To be someone people can't do without.`,
+          3: `To be the one they remember.`,
+          4: `To be truly seen. Not the version people expect.`,
+          5: `To understand how it all works. Then I can rest.`,
+          6: `Solid ground. People I can count on.`,
+          7: `Everything. Every door open, every night new.`,
+          8: `To never be at anyone's mercy.`,
+          9: `Quiet. Everyone getting along.`,
+        };
+        const FEAR = {
+          1: `Being found out as no better than the rest.`,
+          2: `Being in the way. Unwanted.`,
+          3: `Being nobody. Failing where people can see.`,
+          4: `Being ordinary. Being forgettable.`,
+          5: `Being helpless. Running out of what I need.`,
+          6: `Being alone when things go wrong.`,
+          7: `Being stuck. Trapped with the pain.`,
+          8: `Being weak. Someone else holding the leash.`,
+          9: `Rows and shouting. Losing the people I have.`,
+        };
+        const MANNER = {
+          E: `They answer loudly and glance round to see who is listening.`,
+          I: `They answer softly, only to you, and stay near the wall.`,
+          S: `They give exact details: names, colors, prices.`,
+          N: `They drift into what-ifs and maybes.`,
+          T: `Their voice stays flat and even.`,
+          F: `They watch your face the whole time they talk.`,
+          J: `Short, finished sentences. Then they wait.`,
+          P: `They wander off the subject twice and come back.`,
+        };
+        const STYLE = {
+          E: 'bold, in front of others', I: 'quiet, one to one',
+          S: 'concrete, about what happened', N: 'about what-ifs and meanings',
+          T: 'blunt and logical', F: 'warm and personal',
+          J: 'to the point, settled', P: 'open-ended, see where it goes',
+        };
+
+        // ---------- moments that read everyone, you included ----------
+        const VIGS = [
+          {
+            id: 'glasses', title: 'The glasses', card: 'm16',
+            text: `The host's dog sends a tower of glasses crashing. The room goes quiet. You are the nearest, and everyone looks at you.`,
+            react: {
+              1: `{n} is already telling the host the tower was badly stacked.`,
+              2: `{n} rushes to check the host is all right.`,
+              3: `{n} makes a joke loud enough for the whole room.`,
+              4: `{n} watches from the edge, oddly moved by the broken glass.`,
+              5: `{n} steps back to the wall and watches who does what.`,
+              6: `{n} checks that nobody is cut, then checks again.`,
+              7: `{n} laughs and asks if this means the party is starting.`,
+              8: `{n} starts telling people where to stand.`,
+              9: `{n} quietly picks up one glass and says it's fine, really.`,
+            },
+            acts: [
+              { tag: 'S', text: 'Start picking up the pieces.', why: [[1, 'It needed doing, and doing properly.'], [2, "So the host wouldn't have to."], [6, 'Before someone got hurt.']] },
+              { tag: 'E', text: 'Make the room laugh about it.', why: [[7, "The mood was sinking. I can't stand that."], [3, 'Everyone was looking. Might as well shine.'], [9, 'To make the tension go away.']] },
+              { tag: 'I', text: 'Stay still and watch.', why: [[5, 'I wanted to see how everyone reacts.'], [4, 'I felt apart from it all, like always.'], [8, "It wasn't my mess to clean."]] },
+            ],
+          },
+          {
+            id: 'wager', title: 'The wager', card: 'm10',
+            text: `A guest bets you twenty coin that you can't name what is inside a sealed envelope. The room leans in.`,
+            react: {
+              1: `{n} says betting on guesswork is foolish.`,
+              2: `{n} quietly offers to cover your stake if you lose.`,
+              3: `{n} bets on you, loudly, so everyone sees.`,
+              4: `{n} says the envelope surely holds something only they would understand.`,
+              5: `{n} asks to inspect the envelope first.`,
+              6: `{n} asks who is holding the money, and whether that's safe.`,
+              7: `{n} doubles the bet for fun.`,
+              8: `{n} takes the envelope and holds it up to the light.`,
+              9: `{n} says whatever you decide is fine.`,
+            },
+            acts: [
+              { tag: 'S', text: 'Study the envelope for clues.', why: [[5, 'I wanted to work it out, not guess.'], [1, 'Guessing would be sloppy.'], [6, "I don't like being caught by a trick."]] },
+              { tag: 'N', text: 'Trust your gut and name it.', why: [[4, "I trust my own sense more than anyone's."], [7, 'Guessing is the fun part.'], [3, 'A bold guess impresses people.']] },
+              { tag: 'P', text: 'Raise the stakes first: double or nothing.', why: [[8, 'If I play, I play to win big.'], [7, 'Higher stakes, better night.'], [3, 'The room loved it.']] },
+            ],
+          },
+          {
+            id: 'quarrel', title: 'The quarrel', card: 'm11',
+            text: `Two guests argue over a debt. One turns to you: "You saw it. Tell them I'm right." You did see it. Neither of them is fully right.`,
+            react: {
+              1: `{n} says the debt should be settled by the rules, to the penny.`,
+              2: `{n} tries to soothe both of them.`,
+              3: `{n} watches which side the room takes.`,
+              4: `{n} says neither of them sees the real problem.`,
+              5: `{n} quietly does the sums on a napkin.`,
+              6: `{n} worries out loud that this will turn ugly.`,
+              7: `{n} suggests everyone just have another drink.`,
+              8: `{n} tells them both to sort it out like adults. Now.`,
+              9: `{n} slips away from the argument.`,
+            },
+            acts: [
+              { tag: 'T', text: 'Tell them plainly what you saw.', why: [[1, 'The truth matters more than feelings.'], [8, 'Someone had to take charge.'], [5, 'I had the facts. Facts should decide.']] },
+              { tag: 'F', text: 'Calm them down first. Facts later.', why: [[2, 'They needed someone on their side.'], [9, 'Peace first. Always.'], [6, 'It could have turned ugly.']] },
+              { tag: 'J', text: 'Propose a fair split, settled now.', why: [[1, 'Fair is fair.'], [9, 'Everyone gives a little, nobody fights.'], [3, 'Solving it made me look good.']] },
+            ],
+          },
+          {
+            id: 'mirror', title: 'The cracked mirror', card: 'm18',
+            text: `In the hall hangs a cracked mirror. A guest catches you looking into it. "Who do you see?" they ask.`,
+            react: {
+              1: `{n} straightens their collar in it, frowning at a crease.`,
+              2: `{n} says you look lovely, whatever you see.`,
+              3: `{n} checks their smile in it, twice.`,
+              4: `{n} stares into it a long time, saying nothing.`,
+              5: `{n} asks where the crack came from, and when.`,
+              6: `{n} says old mirrors are bad luck and walks around it.`,
+              7: `{n} pulls a face at it and laughs.`,
+              8: `{n} says mirrors are for people who doubt themselves.`,
+              9: `{n} doesn't look. Says they know what they look like.`,
+            },
+            acts: [
+              { tag: 'N', text: '"Someone I haven\'t met yet."', why: [[4, "I've always felt unfinished."], [7, 'Anyone could be in there. That is exciting.'], [5, "I don't know enough about myself to say."]] },
+              { tag: 'T', text: '"A face. That is all a mirror shows."', why: [[8, "I don't need a mirror to know who I am."], [6, 'Looking too close feels dangerous.'], [9, "It doesn't matter much."]] },
+              { tag: 'F', text: 'Turn it round: "Who do you see in it?"', why: [[2, "I'd rather hear about them."], [3, 'Their answer matters more than mine.'], [6, 'Safer to turn it back on them.']] },
+            ],
+          },
+        ];
+
+        // ---------- state ----------
+        const S = {
+          screen: 'intro',
+          moment: 0,
+          guests: P.rollSitters(R, 3),
+          talks: [0, 0, 0],
+          asked: [[], [], []],
+          notes: [[], [], []],
+          guesses: [0, 1, 2].map(() => ({ letters: [null, null, null, null], core: null })),
+          sel: null,
+          phase: 'choose',
+          last: null,
+          vig: null,
+          vigDone: 0,
+          votes: [[0, 0], [0, 0], [0, 0], [0, 0]],
+          why: new Array(10).fill(0),
+          whyNotes: [],
+        };
+        function vote(tag) {
+          P.AXES.forEach((ax, i) => {
+            if (tag === ax.a) S.votes[i][0]++;
+            if (tag === ax.b) S.votes[i][1]++;
+          });
+        }
+        const flip = (axis, l) => (l === P.AXES[axis].a ? P.AXES[axis].b : P.AXES[axis].a);
+
+        function ask(g, qi, pi) {
+          const q = QS[qi], guest = S.guests[g], ph = q.ph[pi];
+          vote(ph.tag);
+          S.talks[g]++;
+          S.asked[g].push(q.id);
+          const truthful = R.chance(CFG.truth);
+          let answer, hint = null;
+          if (typeof q.axis === 'number') {
+            const said = truthful ? guest.letters[q.axis] : flip(q.axis, guest.letters[q.axis]);
+            answer = q.ans[said];
+            hint = `sounds ${said}`;
+          } else {
+            const said = truthful ? guest.core : R.pick([1, 2, 3, 4, 5, 6, 7, 8, 9].filter((v) => v !== guest.core));
+            answer = (q.axis === 'want' ? WANT : FEAR)[said];
+          }
+          const mAxis = R.pick([0, 1, 2, 3].filter((i) => i !== q.axis));
+          const mSaid = R.chance(CFG.mannerTruth) ? guest.letters[mAxis] : flip(mAxis, guest.letters[mAxis]);
+          const note = { kind: 'ans', q: q.topic, a: answer, hint, manner: MANNER[mSaid], mhint: mSaid };
+          S.notes[g].push(note);
+          S.last = { g, ph, ...note };
+          S.phase = 'answer';
+          render();
+        }
+
+        function afterMoment() {
+          S.moment++;
+          S.sel = null;
+          if (CFG.vignettesAfter.includes(S.moment) && S.vigDone < VIGS.length) {
+            const v = VIGS[S.vigDone];
+            S.vig = { v, act: null, why: null };
+            S.guests.forEach((gu, i) => S.notes[i].push({ kind: 'react', q: v.title, a: v.react[gu.core].replace('{n}', gu.short) }));
+            S.phase = 'vignette';
+          } else if (S.moment >= CFG.moments) {
+            S.screen = 'lock';
+          } else S.phase = 'choose';
+          render();
+        }
+        function afterVignette() {
+          S.vigDone++;
+          S.vig = null;
+          if (S.moment >= CFG.moments) S.screen = 'lock';
+          else S.phase = 'choose';
+          render();
+        }
+
+        function editGuess(g) {
+          const guess = S.guesses[g];
+          const draw = () => {
+            const box = P.modal(
+              `<div class="label">Your read · ${esc(S.guests[g].name)}</div><h2>Who are they?</h2>
+               <p class="dim">You can change this all evening. It only counts at the end.</p>
+               ${P.pickerHtml(guess)}
+               <div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-lk="x">Done</button></div>`,
+            );
+            box.addEventListener('click', (e) => {
+              if (P.pickerClick(e.target, guess)) return draw();
+              if (e.target.closest('[data-lk]')) {
+                P.closeModal();
+                render();
+              }
+            });
+          };
+          draw();
+        }
+
+        function toMirror() {
+          S.screen = 'mirror';
+          const axes = P.AXES.map((ax, i) => {
+            const [a, b] = S.votes[i];
+            return {
+              lean: P.clamp((a - b) / (a + b + 1)),
+              note: a + b ? `${ax.name}: ${P.times(a)} ${STYLE[ax.a]} (${ax.a}), ${P.times(b)} ${STYLE[ax.b]} (${ax.b}).` : `${ax.name}: you never showed it.`,
+            };
+          });
+          P.showMirror(app, {
+            proto: 'salon',
+            axes,
+            cores: S.why.slice(),
+            coreNotes: S.whyNotes.map((n) => `You said: ${n}`),
+            caveat: 'It read your type from how you asked and acted, and your core from why.',
+          });
+        }
+
+        // ---------- render ----------
+        function render() {
+          if (S.screen === 'intro') return renderIntro();
+          if (S.screen === 'mirror') return;
+          if (S.screen === 'lock') return renderLock();
+          if (S.screen === 'reveal') return renderReveal();
+          renderEvening();
+        }
+        function top() {
+          return `<div class="topbar"><a href="./index.html">&larr; All prototypes</a><span class="label">Salon · moment ${Math.min(S.moment + 1, CFG.moments)} of ${CFG.moments}</span><span class="label dim">seed ${seed}</span></div>`;
+        }
+        function renderIntro() {
+          app.innerHTML = `${top()}<div class="intro panel">
+            <div class="label">Prototype C</div><h1>The Salon</h1>
+            <p class="dim" style="font-size:21px;margin-top:8px">No cards, no damage. One evening, three guests, and you with no face.</p>
+            <ul>
+              <li>You get ${CFG.moments} conversations. Each one: pick a guest, a question, and how you ask it.</li>
+              <li>Questions about what they want or fear open after you have talked to them twice.</li>
+              <li>People shade the truth: about 1 answer in 5 is a mask. How they say it gives away something else.</li>
+              <li>Four times in the evening something happens. Watch what each guest does, then choose what you do, and why.</li>
+              <li>At the end, name each guest: 4 letters and their core.</li>
+              <li>Then the mirror tells you who it thinks you are, from how you asked and why you acted.</li>
+            </ul>
+            <button type="button" class="btn primary" data-a="begin">Walk in</button></div>`;
+        }
+        function noteHtml(n) {
+          if (n.kind === 'react') return `<div class="n react"><div class="q">${esc(n.q)}</div>${esc(n.a)}</div>`;
+          return `<div class="n"><div class="q">${esc(n.q)}</div>"${esc(n.a)}"${n.hint ? `<span class="hint">${n.hint}</span>` : ''}<div class="m">${esc(n.manner)}<span class="hint">${n.mhint}</span></div></div>`;
+        }
+        function guestCard(gu, i) {
+          const g = S.guesses[i];
+          const choosing = S.phase === 'choose';
+          return `<div class="panel guest ${S.sel === i ? 'sel' : ''}">
+            <div class="g-head"><span class="g-name">${esc(gu.name)}</span><span class="pips" title="Times you talked">${[0, 1, 2, 3].map((k) => `<i class="${k < S.talks[i] ? 'on' : ''}"></i>`).join('')}</span></div>
+            <div class="row"><span class="label">Your read</span>${P.tilesHtml(g.letters.map((l) => l || '?'), g.letters.map(Boolean))}<span class="mono gilt">${g.core ? P.CORES[g.core].roman : '?'}</span>
+              <button type="button" class="btn small" data-a="guess" data-g="${i}">Edit</button></div>
+            <div class="notes">${S.notes[i].length ? S.notes[i].map(noteHtml).join('') : '<span class="dim">Nothing yet.</span>'}</div>
+            ${choosing ? `<button type="button" class="btn ${S.sel === i ? 'on' : ''}" data-a="approach" data-g="${i}">Talk to ${esc(gu.short)}</button>` : ''}
+          </div>`;
+        }
+        function stage() {
+          if (S.phase === 'choose') {
+            if (S.sel == null) return `<div class="label">Moment ${S.moment + 1} of ${CFG.moments}</div><h2>Who do you talk to?</h2><p class="dim">Pick a guest above.</p>`;
+            const i = S.sel, gu = S.guests[i];
+            const rows = QS.map((q, qi) => {
+              if (S.asked[i].includes(q.id)) return '';
+              const locked = q.deep && S.talks[i] < CFG.deepAfter;
+              return `<div class="q-row"><div><div class="label">${esc(q.topic)}</div>${locked ? '<small class="dim">Opens after 2 talks</small>' : ''}</div>
+                <div class="row">${q.ph.map((ph, pi) => `<button type="button" class="btn" data-a="ask" data-q="${qi}" data-p="${pi}" ${locked ? 'disabled' : ''}>${esc(ph.text)}</button>`).join('')}</div></div>`;
+            }).join('');
+            return `<div class="label">Moment ${S.moment + 1} of ${CFG.moments} · ${esc(gu.name)}</div><h2>What do you ask, and how?</h2>${rows}`;
+          }
+          if (S.phase === 'answer') {
+            const l = S.last, gu = S.guests[l.g];
+            return `<div class="label">${esc(gu.name)} · ${esc(l.q)}</div><div class="exchange">
+              <p class="you">You: ${esc(l.ph.text)}</p>
+              <p>${esc(gu.short)}: "${esc(l.a)}"${l.hint ? `<span class="hint">${l.hint}</span>` : ''}</p>
+              <p class="manner">${esc(l.manner)}<span class="hint">${l.mhint}</span></p></div>
+              <button type="button" class="btn primary" data-a="cont">Continue</button>`;
+          }
+          const vs = S.vig, v = vs.v;
+          const reacts = `<ul class="reacts">${S.guests.map((gu) => `<li>${esc(v.react[gu.core].replace('{n}', gu.short))}</li>`).join('')}</ul>`;
+          let body;
+          if (vs.act == null) {
+            body = `<div class="label">What do you do?</div><div class="acts">${v.acts.map((a, k) => `<button type="button" class="btn" data-a="vact" data-k="${k}">${esc(a.text)}</button>`).join('')}</div>`;
+          } else if (vs.why == null) {
+            const act = v.acts[vs.act];
+            body = `<p style="font-size:21px">You: ${esc(act.text)}</p><div class="label">The mirror asks: why?</div><div class="acts">${act.why
+              .map((w, k) => `<button type="button" class="btn" data-a="vwhy" data-k="${k}">${esc(w[1])}</button>`)
+              .join('')}<button type="button" class="btn small" data-a="vwhy" data-k="-1">No reason I can name.</button></div>`;
+          } else {
+            const act = v.acts[vs.act];
+            body = `<p style="font-size:21px">You: ${esc(act.text)}${vs.why >= 0 ? ` <span class="dim">${esc(act.why[vs.why][1])}</span>` : ''}</p>
+              <p class="dim">The evening moves on. What the guests did is in their notes.</p>
+              <button type="button" class="btn primary" data-a="vdone">Continue</button>`;
+          }
+          return `<div class="vig"><img src="../tarot/${v.card}.jpg" alt="${esc(v.title)}, 1909 tarot" /><div>
+            <div class="label">Something happens · ${esc(v.title)}</div>
+            <p class="text">${esc(v.text)}</p>${reacts}${body}
+            <p class="credit">Tarot art by Pamela Colman Smith, 1909, public domain.</p></div></div>`;
+        }
+        function renderEvening() {
+          app.innerHTML = `${top()}<div class="guests">${S.guests.map(guestCard).join('')}</div><div class="panel stage">${stage()}</div>`;
+        }
+        function renderLock() {
+          const all = S.guesses.every(P.guessDone);
+          app.innerHTML = `${top()}<div class="panel"><div class="label">The evening ends</div><h1>Name them</h1>
+            <p class="dim">Set your read of each guest. Anything left blank counts as wrong.</p>
+            ${S.guests
+              .map((gu, i) => {
+                const g = S.guesses[i];
+                return `<div class="lockrow"><div><h3>${esc(gu.name)}</h3><span class="dim">Talked ${S.talks[i]} times</span></div>
+                <div class="notes" style="max-height:150px">${S.notes[i].map(noteHtml).join('')}</div>
+                <div><div style="font:700 30px 'Courier Prime',monospace">${P.code(g.letters)} <span class="gilt">${g.core ? P.CORES[g.core].roman : '?'}</span></div>
+                <button type="button" class="btn small" data-a="guess" data-g="${i}">Set read</button></div></div>`;
+              })
+              .join('')}
+            <button type="button" class="btn primary" data-a="reveal" style="margin-top:12px">${all ? 'Reveal' : 'Reveal anyway'}</button></div>`;
+        }
+        function renderReveal() {
+          let understood = 0;
+          const rows = S.guests
+            .map((gu, i) => {
+              const g = S.guesses[i];
+              const letters = gu.letters.map((l, k) => `<span class="${g.letters[k] === l ? 'ok' : 'no'}">${g.letters[k] || '?'}</span>`).join('');
+              const coreOk = g.core === gu.core;
+              const full = gu.letters.every((l, k) => l === g.letters[k]) && coreOk;
+              if (full) understood++;
+              return `<div class="lockrow"><div><h3>${esc(gu.name)}</h3>${full ? '<span class="stamp">UNDERSTOOD</span>' : ''}</div>
+                <div><div class="label">They were</div><h3>${P.code(gu.letters)} · ${esc(P.tradeOf(gu.letters))}</h3>
+                <p>${P.coreLabel(gu.core)}: wants ${P.CORES[gu.core].want}, fears ${P.CORES[gu.core].fear}.</p></div>
+                <div><div class="label">You said</div><div style="font:700 28px 'Courier Prime',monospace">${letters} <span class="${coreOk ? 'ok' : 'no'}">${g.core ? P.CORES[g.core].roman : '?'}</span></div></div></div>`;
+            })
+            .join('');
+          app.innerHTML = `${top()}<div class="panel"><div class="label">The reveal</div><h1>You understood ${understood} of 3</h1>${rows}
+            <button type="button" class="btn primary" data-a="mirror" style="margin-top:12px">Face the mirror</button></div>`;
+        }
+
+        app.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-a]');
+          if (!b || b.disabled) return;
+          const a = b.dataset.a;
+          if (a === 'begin') {
+            S.screen = 'evening';
+            render();
+          } else if (a === 'approach') {
+            S.sel = S.sel === +b.dataset.g ? null : +b.dataset.g;
+            render();
+          } else if (a === 'ask') ask(S.sel, +b.dataset.q, +b.dataset.p);
+          else if (a === 'cont') afterMoment();
+          else if (a === 'guess') editGuess(+b.dataset.g);
+          else if (a === 'vact') {
+            const k = +b.dataset.k;
+            S.vig.act = k;
+            vote(S.vig.v.acts[k].tag);
+            render();
+          } else if (a === 'vwhy') {
+            const k = +b.dataset.k;
+            S.vig.why = k;
+            if (k >= 0) {
+              const w = S.vig.v.acts[S.vig.act].why[k];
+              S.why[w[0]]++;
+              S.whyNotes.push(`"${w[1]}" (${P.coreLabel(w[0])})`);
+            }
+            render();
+          } else if (a === 'vdone') afterVignette();
+          else if (a === 'reveal') {
+            S.screen = 'reveal';
+            render();
+          } else if (a === 'mirror') toMirror();
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>

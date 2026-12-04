@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jack of No Trades · three prototypes</title>
+    <link rel="stylesheet" href="./common.css" />
+    <style>
+      .protos {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 22px;
+      }
+      .proto {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .proto h2 {
+        font-size: 34px;
+      }
+      .proto .tests {
+        border-top: 1px solid rgba(201, 162, 78, 0.25);
+        padding-top: 10px;
+        font-size: 17px;
+        color: var(--bone-dim);
+      }
+      .proto ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
+      }
+      .proto .btn {
+        margin-top: auto;
+        text-align: center;
+        text-decoration: none;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 17px;
+        margin-top: 8px;
+      }
+      td,
+      th {
+        text-align: left;
+        padding: 5px 8px;
+        border-top: 1px solid rgba(201, 162, 78, 0.2);
+      }
+      th {
+        font-family: 'Courier Prime', monospace;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: var(--gilt);
+        font-weight: 400;
+        text-transform: uppercase;
+      }
+      @media (max-width: 960px) {
+        .protos {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="label">Jack of No Trades · playtest build</div>
+      <h1>Three ways to read a room</h1>
+      <p class="dim" style="font-size:21px;max-width:820px;margin-top:8px">
+        Same idea, three games. Every sitter has a type (4 letters) and a core (I to IX). You win by
+        reading them. All the while a cracked mirror reads you, and at the end it says who it thinks
+        you are. Take its word, pick your own, or say not yet.
+      </p>
+      <div class="protos">
+        <div class="panel proto">
+          <div class="label">A · about 15 minutes</div>
+          <h2>Hold'em</h2>
+          <p>Real heads-up Texas hold'em against three sitters. Tells, table talk and bet sizes give them away. Name who they are to win outright.</p>
+          <div class="tests">
+            <b class="gilt">Tests</b>
+            <ul>
+              <li>Does real poker plus reading people feel good?</li>
+              <li>Is chance too loud for reading to matter?</li>
+              <li>Can chips alone tell the mirror who you are?</li>
+            </ul>
+          </div>
+          <a class="btn primary" href="./holdem.html">Play Hold'em</a>
+        </div>
+        <div class="panel proto">
+          <div class="label">B · about 15 minutes</div>
+          <h2>Reader</h2>
+          <p>The current game, cut down. Three fights, a 12-card deck of dual-use cards. Call their intent, commit poker hands, Lock their type.</p>
+          <div class="tests">
+            <b class="gilt">Tests</b>
+            <ul>
+              <li>Is the battler's reading loop fun without the run around it?</li>
+              <li>Is Cast vs Commit a real choice?</li>
+              <li>Does calling intents feel like reading a person, or a die?</li>
+            </ul>
+          </div>
+          <a class="btn primary" href="./reader.html">Play Reader</a>
+        </div>
+        <div class="panel proto">
+          <div class="label">C · about 10 minutes</div>
+          <h2>The Salon</h2>
+          <p>No cards. One evening, three guests. Ask questions, watch what they do when things go wrong, and name them at the end.</p>
+          <div class="tests">
+            <b class="gilt">Tests</b>
+            <ul>
+              <li>Is the find-yourself story stronger when the game is about people, not damage?</li>
+              <li>Does "how you ask" read your type well?</li>
+              <li>Do "why did you do that" questions feel good or nosy?</li>
+            </ul>
+          </div>
+          <a class="btn primary" href="./salon.html">Play the Salon</a>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:22px">
+        <div class="label">Your mirrors so far</div>
+        <p class="dim" style="font-size:17px">Play more than one. Do the three games read you the same way?</p>
+        <div id="results"></div>
+      </div>
+
+      <p class="dim" style="font-size:16px;margin-top:16px">
+        Types and cores are rolled fresh each game. Add <span class="mono">?seed=123</span> to a game's address to replay the same sitters.
+      </p>
+    </div>
+    <script>
+      (function () {
+        const el = document.getElementById('results');
+        let all = [];
+        try {
+          all = JSON.parse(localStorage.getItem('jnt.proto.results') || '[]');
+        } catch {
+          all = [];
+        }
+        if (!all.length) {
+          el.innerHTML = '<p class="dim" style="font-size:17px">None yet.</p>';
+          return;
+        }
+        const name = { holdem: "Hold'em", reader: 'Reader', salon: 'Salon' };
+        const how = { accept: 'took its word', mine: 'chose their own', notyet: 'not yet' };
+        const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        el.innerHTML =
+          '<table><tr><th>When</th><th>Game</th><th>Mirror said</th><th>You</th></tr>' +
+          all
+            .slice()
+            .reverse()
+            .map(
+              (r) =>
+                `<tr><td>${esc(new Date(r.at).toLocaleString())}</td><td>${esc(name[r.proto] || r.proto)}</td><td class="mono">${esc(r.mirror)}</td><td><span class="mono">${esc(r.chosen)}</span> <span class="dim">(${esc(how[r.how] || '')})</span></td></tr>`,
+            )
+            .join('') +
+          '</table><button type="button" class="btn small" id="clear" style="margin-top:10px">Clear</button>';
+        document.getElementById('clear').onclick = () => {
+          localStorage.removeItem('jnt.proto.results');
+          location.reload();
+        };
+      })();
+    </script>
+  </body>
+</html>

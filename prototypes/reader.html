@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reader · Jack of No Trades prototype</title>
+    <link rel="stylesheet" href="./common.css" />
+    <style>
+      .fight {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 18px;
+        align-items: start;
+      }
+      .foe-box {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 18px;
+        align-items: start;
+      }
+      .foe-box .name {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .bar-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: 'Courier Prime', monospace;
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .bar-row .meter {
+        flex: 1;
+        height: 12px;
+      }
+      .intent {
+        border: 1px solid var(--gilt-dim);
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: rgba(0, 0, 0, 0.25);
+      }
+      .intent .tell {
+        font-style: italic;
+        font-size: 19px;
+        color: #e7d79f;
+        margin: 4px 0;
+      }
+      .intent.vice {
+        border-color: #f0a35a;
+        background: rgba(240, 163, 90, 0.12);
+      }
+      .calls {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .me {
+        display: flex;
+        gap: 22px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 14px 0 10px;
+      }
+      .me .stat {
+        font-family: 'Courier Prime', monospace;
+        font-size: 15px;
+      }
+      .me .stat b {
+        font-size: 22px;
+        color: var(--bone);
+      }
+      .pips {
+        display: inline-flex;
+        gap: 4px;
+        vertical-align: middle;
+      }
+      .pips i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1px solid var(--teal);
+        display: inline-block;
+      }
+      .pips i.on {
+        background: var(--teal);
+      }
+      .hand {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 6px 0 12px;
+      }
+      .hcard {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        width: 112px;
+        padding: 8px 6px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: rgba(0, 0, 0, 0.18);
+      }
+      .hcard.sel {
+        border-color: var(--teal);
+        background: rgba(99, 210, 190, 0.12);
+        transform: translateY(-6px);
+      }
+      .hcard .sk {
+        font-size: 15px;
+        text-align: center;
+        line-height: 1.15;
+        min-height: 52px;
+      }
+      .hcard .sk b {
+        display: block;
+        color: var(--gilt);
+        font-size: 16px;
+      }
+      .hcard .row {
+        gap: 4px;
+        justify-content: center;
+      }
+      .preview {
+        font-size: 20px;
+        min-height: 28px;
+      }
+      .drow {
+        border-top: 1px solid rgba(201, 162, 78, 0.2);
+        padding: 8px 0;
+        font-size: 17px;
+      }
+      .drow .label {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .drow small {
+        display: block;
+        color: var(--bone-dim);
+        font-size: 14px;
+        font-style: italic;
+      }
+      .hist {
+        font-family: 'Courier Prime', monospace;
+        font-size: 13px;
+      }
+      .result-card {
+        max-width: 860px;
+        margin: 20px auto;
+      }
+      .stamp {
+        display: inline-block;
+        border: 3px solid var(--teal);
+        color: var(--teal);
+        font: 700 22px 'Courier Prime', monospace;
+        padding: 4px 14px;
+        transform: rotate(-4deg);
+        letter-spacing: 0.12em;
+      }
+      .stamp.red {
+        border-color: var(--crimson);
+        color: var(--crimson);
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .choice {
+        text-align: left;
+        padding: 14px;
+      }
+      .choice h3 {
+        margin-bottom: 4px;
+      }
+      @media (max-width: 1000px) {
+        .fight,
+        .foe-box,
+        .choices {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="app"></div>
+    <script src="./common.js"></script>
+    <script>
+      (function () {
+        'use strict';
+        const P = window.JNT;
+        const CFG = {
+          self: 60, nerve: 3, handSize: 5, heal: 15, lockMiss: 5, insightStep: 0.5, insightMax: 3, resonance: 1.5,
+          tiers: [
+            { comp: 60, press: 8, guard: 10 },
+            { comp: 80, press: 10, guard: 13 },
+            { comp: 100, press: 12, guard: 16 },
+          ],
+        };
+        const seed = P.seedFromUrl();
+        const R = P.rng(seed);
+        const app = document.getElementById('app');
+        const esc = P.esc;
+
+        // ---------- cards ----------
+        const CAT = ['High card', 'Pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
+        const BASE = [5, 10, 20, 30, 30, 35, 40, 60, 100];
+        const chips = (r) => (r <= 10 ? r : r === 14 ? 11 : 10);
+        const SKILL = [
+          { name: 'Needle', text: (c) => `${2 + Math.ceil(chips(c.r) / 2)} to Composure.` },
+          { name: 'Kind Word', text: () => 'Heal 3. Some soften.' },
+          { name: 'Poker Face', text: () => 'Block 6 of a Press.' },
+          { name: 'Cold Read', text: () => 'See their true intent.' },
+        ];
+        const INTENTS = ['PRESS', 'GUARD', 'PROBE'];
+        const ITELLS = {
+          PRESS: ['leans in, elbows on the felt.', 'taps the table, impatient.', 'squares their shoulders.'],
+          GUARD: ['sits back and folds their arms.', 'pulls their chips in close.', 'goes very still.'],
+          PROBE: ['watches your hands closely.', 'tilts their head, curious.', 'asks how your night is going.'],
+        };
+        const INTENT_TEXT = {
+          PRESS: 'Press: hits your Self.',
+          GUARD: 'Guard: blocks part of your hand.',
+          PROBE: 'Probe: reads you. You draw one less card.',
+        };
+        const VICE_TEXT = {
+          1: 'Lash out: a Press that hits double.',
+          2: 'Prove it: they insist on helping you. You owe them.',
+          3: 'Save face: a double Guard.',
+          4: 'Covet: they took your best card. Then a Press.',
+          5: 'Hoard: Guard, and they recover 10 Composure.',
+          6: 'Panic: a wild half Press and a half Guard.',
+          7: 'Binge: Press and Probe at once.',
+          8: 'Escalate: a big Press, and every Press after hits 3 harder.',
+          9: 'Shut down: they barely engage. Your hand does half.',
+        };
+        function scoreHand(cards) {
+          const cnt = {};
+          cards.forEach((c) => (cnt[c.r] = (cnt[c.r] || 0) + 1));
+          const groups = Object.entries(cnt)
+            .map(([r, n]) => ({ r: +r, n }))
+            .sort((a, b) => b.n - a.n || b.r - a.r);
+          const five = cards.length === 5;
+          const flush = five && cards.every((c) => c.s === cards[0].s);
+          const rs = cards.map((c) => c.r).sort((a, b) => a - b);
+          const straight = five && groups.length === 5 && (rs[4] - rs[0] === 4 || rs.join() === '2,3,4,5,14');
+          const of = (r) => cards.filter((c) => c.r === r);
+          let cat, scoring;
+          if (straight && flush) [cat, scoring] = [8, cards];
+          else if (groups[0].n === 4) [cat, scoring] = [7, of(groups[0].r)];
+          else if (groups[0].n === 3 && groups[1] && groups[1].n === 2) [cat, scoring] = [6, cards];
+          else if (flush) [cat, scoring] = [5, cards];
+          else if (straight) [cat, scoring] = [4, cards];
+          else if (groups[0].n === 3) [cat, scoring] = [3, of(groups[0].r)];
+          else if (groups[0].n === 2 && groups[1] && groups[1].n === 2) [cat, scoring] = [2, of(groups[0].r).concat(of(groups[1].r))];
+          else if (groups[0].n === 2) [cat, scoring] = [1, of(groups[0].r)];
+          else [cat, scoring] = [0, [cards.slice().sort((a, b) => chips(b.r) - chips(a.r))[0]]];
+          return { cat, name: CAT[cat], base: BASE[cat], chips: scoring.reduce((a, c) => a + chips(c.r), 0) };
+        }
+        function starterDeck() {
+          const spec = [[4, 0], [8, 0], [12, 0], [4, 1], [9, 1], [13, 1], [5, 2], [8, 2], [14, 2], [5, 3], [9, 3], [12, 3]];
+          return spec.map(([r, s]) => ({ r, s }));
+        }
+
+        // ---------- state ----------
+        const S = {
+          screen: 'intro',
+          idx: 0,
+          foes: P.rollSitters(R, 3),
+          self: CFG.self,
+          deck: starterDeck(),
+          F: null,
+          jack: {
+            needles: 0, kinds: 0, faces: 0, reads: 0, bigHands: 0, commits: 0,
+            calls: 0, noCalls: 0, withTell: 0, againstTell: 0, locks: 0, rest: [],
+          },
+          why: new Array(10).fill(0),
+          whyNotes: [],
+          asked: new Set(),
+          results: [],
+          lost: false,
+        };
+        function log(t, cls) {
+          S.F.log.unshift({ t, cls: cls || '' });
+        }
+        function pickW(w) {
+          const tot = w.PRESS + w.GUARD + w.PROBE;
+          let x = R() * tot;
+          for (const k of INTENTS) {
+            x -= w[k];
+            if (x <= 0) return k;
+          }
+          return 'PRESS';
+        }
+
+        function newFight(foe, tier) {
+          const t = CFG.tiers[tier], L = foe.letters;
+          const w = { PRESS: 0.4 + (L[0] === 'E' ? 0.2 : 0), GUARD: 0.3 + (L[0] === 'I' ? 0.2 : 0), PROBE: 0.3 };
+          let cycle = null;
+          if (L[3] === 'J') {
+            do cycle = [pickW(w), pickW(w), pickW(w)];
+            while (cycle[0] === cycle[1] && cycle[1] === cycle[2]);
+          }
+          return {
+            foe, comp: t.comp, maxComp: t.comp, press: t.press, guard: t.guard, w, cycle,
+            turn: 0, insight: 1, readBonus: false, nerve: CFG.nerve, block: 0,
+            draw: R.shuffle(S.deck.map((c) => ({ r: c.r, s: c.s }))), discard: [], hand: [], committed: [],
+            intent: null, shown: null, tellText: '', call: null, revealed: false, softened: false, angry: false,
+            escal: 0, viceUsed: false, drawLess: 0, nerveLess: 0, lockedThisTurn: false,
+            known: [false, false, false, false], guess: { letters: [null, null, null, null], core: null },
+            ev: { turns: 0, tellsShown: 0, honest: 0, falseT: 0, reactTried: 0, reacted: 0, history: [], res: {}, lines: [] },
+            locks: [], log: [], moments: [], over: null,
+          };
+        }
+        function drawOne() {
+          const F = S.F;
+          if (!F.draw.length) {
+            F.draw = R.shuffle(F.discard);
+            F.discard = [];
+          }
+          if (F.draw.length) F.hand.push(F.draw.pop());
+        }
+
+        // ---------- turn ----------
+        function startTurn() {
+          const F = S.F, f = F.foe, L = f.letters;
+          F.turn++;
+          F.ev.turns++;
+          F.nerve = Math.max(0, CFG.nerve - F.nerveLess);
+          F.nerveLess = 0;
+          F.block = 0;
+          F.committed = [];
+          F.call = null;
+          F.revealed = false;
+          F.softened = false;
+          F.lockedThisTurn = false;
+          const n = CFG.handSize - F.drawLess;
+          F.drawLess = 0;
+          for (let i = 0; i < n; i++) drawOne();
+          if (!F.viceUsed && F.comp <= F.maxComp / 2) {
+            F.viceUsed = true;
+            F.intent = 'VICE';
+            F.shown = 'VICE';
+            F.tellText = `"${P.TILT_LINE[f.core]}"`;
+            log(`${f.short} cracks: ${P.CORES[f.core].move.toUpperCase()}.`, 'tilt');
+            if (f.core === 4 && F.hand.length) {
+              let bi = 0;
+              F.hand.forEach((c, i) => {
+                if (chips(c.r) > chips(F.hand[bi].r)) bi = i;
+              });
+              const c = F.hand.splice(bi, 1)[0];
+              F.discard.push(c);
+              log(`${f.short} covets your ${P.cardTxt(c)} and takes it.`, 'tilt');
+            }
+          } else {
+            F.intent = F.cycle ? (R.chance(0.1) ? pickW(F.w) : F.cycle[(F.turn - 1) % 3]) : pickW(F.w);
+            if (!R.chance(L[0] === 'E' ? 1 : 0.55)) {
+              F.shown = null;
+              F.tellText = `${f.short} gives nothing away.`;
+            } else {
+              const honest = R.chance(L[1] === 'S' ? 0.9 : 0.55);
+              F.shown = honest ? F.intent : R.pick(INTENTS.filter((x) => x !== F.intent));
+              F.tellText = `${f.short} ${R.pick(ITELLS[F.shown])}`;
+              F.ev.tellsShown++;
+            }
+          }
+          if (R.chance(L[0] === 'E' ? 0.5 : 0.15)) {
+            const line = R.chance(0.7) ? R.pick(P.TALK[f.core]) : R.pick(P.TALK.generic);
+            F.ev.lines.unshift(line);
+            log(`${f.short}: "${line}"`, 'say');
+          }
+          log(`Turn ${F.turn}.`, 'big');
+          render();
+        }
+
+        function cast(i) {
+          const F = S.F, f = F.foe, J = S.jack;
+          const c = F.hand[i];
+          if (!c || F.nerve < 1 || F.over) return;
+          F.nerve--;
+          F.hand.splice(i, 1);
+          F.committed = F.committed.filter((x) => x !== c);
+          F.discard.push(c);
+          const isF = f.letters[2] === 'F';
+          if (c.s === 0) {
+            J.needles++;
+            F.moments.push('needle');
+            F.ev.reactTried++;
+            let dmg = 2 + Math.ceil(chips(c.r) / 2);
+            if (R.chance(isF ? 0.85 : 0.15)) {
+              F.ev.reacted++;
+              dmg += 2;
+              F.angry = true;
+              log(`Needle ${P.cardTxt(c)}: ${f.short} flinches. It stung, and they want it back.`, 'tell');
+            } else log(`Needle ${P.cardTxt(c)}: ${f.short} does not react.`, 'tell');
+            F.comp = Math.max(0, F.comp - dmg);
+            log(`${dmg} to Composure.`, 'good');
+            if (F.comp <= 0) return winFight('broken');
+          } else if (c.s === 1) {
+            J.kinds++;
+            F.moments.push('warm');
+            F.ev.reactTried++;
+            S.self = Math.min(CFG.self, S.self + 3);
+            if (R.chance(isF ? 0.85 : 0.15)) {
+              F.ev.reacted++;
+              F.softened = true;
+              log(`Kind Word ${P.cardTxt(c)}: ${f.short} softens. A Press this turn hits 4 less.`, 'tell');
+            } else log(`Kind Word ${P.cardTxt(c)}: ${f.short} nods, unmoved. You heal 3.`, 'tell');
+          } else if (c.s === 2) {
+            J.faces++;
+            F.block += 6;
+            log(`Poker Face ${P.cardTxt(c)}: block 6 of a Press this turn.`);
+          } else {
+            J.reads++;
+            F.revealed = true;
+            log(`Cold Read ${P.cardTxt(c)}: they really mean ${F.intent === 'VICE' ? 'their Vice' : F.intent}.`, 'good');
+          }
+          render();
+        }
+
+        function toggleCommit(i) {
+          const F = S.F, c = F.hand[i];
+          if (!c) return;
+          if (F.committed.includes(c)) F.committed = F.committed.filter((x) => x !== c);
+          else if (F.committed.length < 5) F.committed.push(c);
+          render();
+        }
+
+        function handPreview() {
+          const F = S.F;
+          if (!F.committed.length) return null;
+          const sc = scoreHand(F.committed);
+          const tsuit = P.TEMPER_SUIT[P.temperOf(F.foe.letters)];
+          const same = F.committed.every((c) => c.s === F.committed[0].s);
+          const res = same && F.committed[0].s === tsuit;
+          return { sc, same, res, total: Math.round((sc.base + sc.chips) * F.insight) };
+        }
+
+        function endTurn() {
+          const F = S.F, f = F.foe, J = S.jack;
+          const vice = F.intent === 'VICE';
+          const callRight = !vice && F.call === F.intent;
+          if (!vice) {
+            if (F.call) {
+              J.calls++;
+              if (F.shown && !F.revealed) F.call === F.shown ? J.withTell++ : J.againstTell++;
+            } else J.noCalls++;
+          }
+          // your hand
+          const pv = handPreview();
+          if (pv) {
+            if (pv.same) F.ev.res[F.committed[0].s] = pv.res;
+            let hp = Math.round((pv.sc.base + pv.sc.chips) * F.insight * (pv.res ? CFG.resonance : 1));
+            let guard = 0;
+            if (F.intent === 'GUARD' && !callRight) guard = F.guard;
+            if (vice && f.core === 3) guard = F.guard * 2;
+            if (vice && f.core === 5) guard = F.guard;
+            if (vice && f.core === 6) guard = Math.round(F.guard / 2);
+            if (vice && f.core === 9) hp = Math.floor(hp / 2);
+            const dealt = Math.max(0, hp - guard);
+            F.comp = Math.max(0, F.comp - dealt);
+            J.commits++;
+            if (pv.sc.cat >= 2) {
+              J.bigHands++;
+              F.moments.push('bighand');
+            }
+            log(
+              `You commit ${pv.sc.name}: (${pv.sc.base} + ${pv.sc.chips}) x ${F.insight}${pv.res ? ' x 1.5 Resonance' : ''} = ${hp}${guard ? `, ${guard} guarded` : ''}. ${dealt} to Composure.`,
+              pv.res ? 'big' : 'good',
+            );
+          } else log('You commit nothing.');
+          F.discard.push(...F.hand);
+          F.hand = [];
+          F.committed = [];
+          if (F.comp <= 0) return winFight('broken');
+          resolveIntent(callRight);
+          if (S.self <= 0) return loseRun();
+          if (!vice && F.call) {
+            if (callRight) {
+              F.insight = Math.min(CFG.insightMax, F.insight + CFG.insightStep);
+              log(`Right call. Insight x${F.insight}.`, 'good');
+              revealLetter();
+            } else log(`Wrong call. They meant ${F.intent}.`, 'bad');
+          }
+          F.ev.history.push(F.intent);
+          if (!vice && F.shown) F.shown === F.intent ? F.ev.honest++ : F.ev.falseT++;
+          startTurn();
+        }
+
+        function resolveIntent(callRight) {
+          const F = S.F, f = F.foe;
+          const hit = (base) => {
+            let d = base + F.escal + (F.angry ? 3 : 0);
+            if (F.softened) d = Math.max(0, d - 4);
+            if (callRight) d = Math.ceil(d / 2);
+            d = Math.max(0, d - F.block);
+            F.angry = false;
+            S.self = Math.max(0, S.self - d);
+            log(`${f.short} presses: ${d} to your Self.`, d ? 'bad' : '');
+          };
+          if (F.intent === 'PRESS') hit(F.press);
+          else if (F.intent === 'GUARD') log(`${f.short} guarded.`);
+          else if (F.intent === 'PROBE') {
+            if (callRight) log('You saw the probe coming. They learn nothing.');
+            else {
+              F.drawLess = 1;
+              log(`${f.short} reads you. You draw 4 next turn.`, 'bad');
+            }
+          } else {
+            const c = f.core;
+            if (c === 1) hit(F.press * 2);
+            else if (c === 2) {
+              S.self = Math.min(CFG.self, S.self + 5);
+              F.nerveLess = 1;
+              log('They insist on helping. You heal 5, but you owe them: 1 less Nerve next turn.', 'tilt');
+            } else if (c === 3) log('They hide behind a double guard.', 'tilt');
+            else if (c === 4) hit(F.press);
+            else if (c === 5) {
+              F.comp = Math.min(F.maxComp, F.comp + 10);
+              log('They hoard: they guard and recover 10 Composure.', 'tilt');
+            } else if (c === 6) hit(Math.ceil(F.press / 2));
+            else if (c === 7) {
+              hit(F.press);
+              F.drawLess = 1;
+            } else if (c === 8) {
+              hit(Math.round(F.press * 1.5));
+              F.escal += 3;
+              log('Every Press from now hits 3 harder.', 'tilt');
+            } else log('They shut down. They barely engage.', 'tilt');
+          }
+        }
+
+        function revealLetter() {
+          const F = S.F;
+          const hidden = [0, 1, 2, 3].filter((i) => !F.known[i]);
+          if (!hidden.length) return;
+          const i = R.pick(hidden);
+          F.known[i] = true;
+          log(`You see them a little clearer. ${P.AXES[i].name}: ${F.foe.letters[i]}.`, 'good');
+        }
+
+        // ---------- Lock ----------
+        function openLock() {
+          const F = S.F;
+          const draw = () => {
+            const box = P.modal(
+              `<div class="label">Lock a read · ${esc(F.foe.short)}</div><h2>Who are they?</h2>
+               <p class="dim">All 4 letters and the core: you Understand them and the fight ends. 3 letters or more: a Read, +1 Insight once. Fewer: you lose ${CFG.lockMiss} Self. Once a turn.</p>
+               ${P.pickerHtml(F.guess)}
+               <div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-lk="go" ${P.guessDone(F.guess) ? '' : 'disabled'}>Lock it</button><button type="button" class="btn" data-lk="x">Not yet</button></div>`,
+            );
+            box.addEventListener('click', (e) => {
+              if (P.pickerClick(e.target, F.guess)) return draw();
+              const b = e.target.closest('[data-lk]');
+              if (!b) return;
+              P.closeModal();
+              if (b.dataset.lk === 'go') doLock();
+            });
+          };
+          draw();
+        }
+        function doLock() {
+          const F = S.F, g = F.guess, f = F.foe;
+          F.lockedThisTurn = true;
+          S.jack.locks++;
+          F.moments.push('lock');
+          const right = g.letters.filter((l, i) => l === f.letters[i]).length;
+          const coreRight = g.core === f.core;
+          if (right === 4 && coreRight) {
+            log(`Understood. ${f.short} is ${P.code(f.letters)}, ${P.coreLabel(f.core)}.`, 'good');
+            return winFight('understood');
+          }
+          F.locks.push({ guess: `${P.code(g.letters)} ${P.coreLabel(g.core)}`, right, coreRight });
+          if (right >= 3) {
+            if (!F.readBonus) {
+              F.readBonus = true;
+              F.insight = Math.min(CFG.insightMax + 1, F.insight + 1);
+              log(`A Read: ${right} of 4 letters, core ${coreRight ? 'right' : 'wrong'}. Insight x${F.insight}.`, 'good');
+            } else log(`Still a Read: ${right} of 4 letters, core ${coreRight ? 'right' : 'wrong'}.`);
+          } else {
+            S.self = Math.max(0, S.self - CFG.lockMiss);
+            log(`A misread: ${right} of 4 letters, core ${coreRight ? 'right' : 'wrong'}. You lose ${CFG.lockMiss} Self.`, 'bad');
+            if (S.self <= 0) return loseRun();
+          }
+          render();
+        }
+
+        // ---------- flow ----------
+        function winFight(how) {
+          S.F.over = how;
+          S.results.push({ foe: S.F.foe, how });
+          S.screen = 'result';
+          render();
+        }
+        function loseRun() {
+          S.lost = true;
+          S.F.over = 'lost';
+          S.results.push({ foe: S.F.foe, how: 'lost' });
+          S.screen = 'result';
+          render();
+        }
+        function afterResult() {
+          const F = S.F;
+          const order = ['lock', 'bighand', 'needle', 'warm'];
+          const kind = order.find((k) => F.moments.includes(k) && !S.asked.has(k)) || 'sit';
+          S.asked.add(kind);
+          P.askWhy(kind, `About your fight with ${F.foe.short}.`, (core, text) => {
+            if (core) {
+              S.why[core]++;
+              S.whyNotes.push(`"${text}" (${P.coreLabel(core)})`);
+            }
+            if (S.lost || S.idx + 1 >= S.foes.length) return toMirror();
+            S.screen = 'rest';
+            S.offer = [0, 1, 2].map(() => ({ r: 2 + R.int(13), s: R.int(4) }));
+            render();
+          });
+        }
+        function nextFight() {
+          S.idx++;
+          S.F = newFight(S.foes[S.idx], S.idx);
+          S.screen = 'fight';
+          startTurn();
+        }
+
+        function toMirror() {
+          S.screen = 'mirror';
+          const J = S.jack;
+          const att = J.needles + J.bigHands, care = J.faces + J.reads;
+          const ei = P.clamp((att - care) / (att + care + 3));
+          const tellCalls = J.withTell + J.againstTell;
+          const sn = P.clamp((J.withTell - J.againstTell) / (tellCalls + 2));
+          const tf = P.clamp((J.needles - J.kinds) / (J.needles + J.kinds + 2));
+          const turns = J.calls + J.noCalls;
+          const jp = P.clamp(((J.calls - J.noCalls) / (turns + 2)) * 0.9);
+          const cores = S.why.slice();
+          const coreNotes = S.whyNotes.map((n) => `You said: ${n}`);
+          J.rest.forEach((r) => {
+            if (r === 'heal') cores[6] += 0.5;
+            if (r === 'add') cores[7] += 0.5;
+            if (r === 'remove') cores[1] += 0.5;
+          });
+          if (J.rest.length) coreNotes.push(`Between fights you chose: ${J.rest.join(', ')}. Rest leans VI, a new card VII, cutting a card I.`);
+          P.showMirror(app, {
+            proto: 'reader',
+            axes: [
+              { lean: ei, note: `You went at them ${P.times(att)} (Needles, big hands) and held back ${P.times(care)} (Poker Face, Cold Read).` },
+              { lean: sn, note: `When they showed a tell, you called with it ${P.times(J.withTell)} and against it ${P.times(J.againstTell)}.` },
+              { lean: tf, note: `You cast Needle ${P.times(J.needles)} and Kind Word ${P.times(J.kinds)}.` },
+              { lean: jp, note: `You made a call on ${J.calls} of ${turns} turns.` },
+            ],
+            cores,
+            coreNotes,
+            caveat: 'Cards show how you fight. Why you fight comes mostly from your answers to the mirror.',
+          });
+        }
+
+        // ---------- render ----------
+        function render() {
+          if (S.screen === 'intro') return renderIntro();
+          if (S.screen === 'mirror') return;
+          if (S.screen === 'result') return renderResult();
+          if (S.screen === 'rest') return renderRest();
+          renderFight();
+        }
+        function top() {
+          return `<div class="topbar"><a href="./index.html">&larr; All prototypes</a><span class="label">Reader · fight ${S.idx + 1} of 3${S.F ? ` · turn ${S.F.turn}` : ''}</span><span class="label dim">seed ${seed}</span></div>`;
+        }
+        function renderIntro() {
+          app.innerHTML = `${top()}<div class="intro panel">
+            <div class="label">Prototype B</div><h1>Reader, cut down</h1>
+            <p class="dim" style="font-size:21px;margin-top:8px">The current game in miniature: three fights, one small deck, no map.</p>
+            <ul>
+              <li>Each turn they show a tell for what they intend: <b>Press</b> (hits you), <b>Guard</b> (blocks), or <b>Probe</b> (you draw less).</li>
+              <li>Call it. A right call halves the hit or cancels the guard or probe, adds Insight, and shows you one of their letters.</li>
+              <li>Every card does two jobs. Cast it for its suit's skill (1 Nerve, 3 per turn), or commit up to 5 as a poker hand. Pressure = (hand base + card values) x Insight.</li>
+              <li>Commit a hand all of one suit that matches their temperament for x1.5 Resonance: ♠ NT, ♥ NF, ♦ SJ, ♣ SP.</li>
+              <li>At half Composure they crack and use their Vice. It gives their core away.</li>
+              <li><b>Lock</b> once a turn: 4 letters and core to Understand them and end the fight.</li>
+              <li>Your Self carries over. Hit 0 and you lose yourself.</li>
+            </ul>
+            <button type="button" class="btn primary" data-a="begin">Take your seat</button></div>`;
+        }
+        function renderFight() {
+          const F = S.F, f = F.foe;
+          const vice = F.intent === 'VICE';
+          const pv = handPreview();
+          const pct = Math.round((F.comp / F.maxComp) * 100);
+          const resSeen = Object.entries(F.ev.res);
+          const intentBox = `<div class="intent ${vice ? 'vice' : ''}">
+            <div class="label">${vice ? `Vice · ${P.CORES[f.core].move}` : 'Their tell'}</div>
+            <div class="tell">${esc(F.tellText)}</div>
+            ${vice ? `<div>${VICE_TEXT[f.core]}</div>` : F.shown ? `<div class="label">Looks like ${F.shown}</div>` : ''}
+            ${F.revealed && !vice ? `<div class="teal">Cold Read: they really mean ${F.intent}.</div>` : ''}
+            ${
+              vice
+                ? ''
+                : `<div class="calls"><span class="label" style="align-self:center">Your call</span>${INTENTS.map(
+                    (x) => `<button type="button" class="btn small ${F.call === x ? 'on' : ''}" data-a="call" data-x="${x}">${x}</button>`,
+                  ).join('')}</div>`
+            }
+          </div>`;
+          const hand = F.hand
+            .map((c, i) => {
+              const sel = F.committed.includes(c);
+              return `<div class="hcard ${sel ? 'sel' : ''}">${P.cardHtml(c)}<div class="sk"><b>${SKILL[c.s].name}</b>${SKILL[c.s].text(c)}</div>
+                <div class="row"><button type="button" class="btn small" data-a="cast" data-i="${i}" ${F.nerve < 1 || sel ? 'disabled' : ''}>Cast</button>
+                <button type="button" class="btn small ${sel ? 'on' : ''}" data-a="commit" data-i="${i}">${sel ? 'Committed' : 'Commit'}</button></div></div>`;
+            })
+            .join('');
+          app.innerHTML = `${top()}<div class="fight"><div>
+            <div class="panel foe-box"><div>
+              <div class="label">Sitter</div><div class="name">${esc(f.name)}</div>
+              ${P.tilesHtml(f.letters, F.known)}
+              <div class="bar-row"><span>COMPOSURE</span><div class="meter red"><i style="width:${pct}%"></i></div><span>${F.comp}/${F.maxComp}</span></div>
+              <div class="bar-row dim"><span>PRESS ${F.press + F.escal}${F.angry ? ' +3 angry' : ''} · GUARD ${F.guard}</span></div>
+            </div>${intentBox}</div>
+            <div class="me">
+              <span class="stat">SELF <b class="${S.self < 20 ? 'crimson' : ''}">${S.self}</b>/${CFG.self}</span>
+              <span class="stat">NERVE <span class="pips">${[0, 1, 2].map((i) => `<i class="${i < F.nerve ? 'on' : ''}"></i>`).join('')}</span></span>
+              <span class="stat">INSIGHT <b>x${F.insight}</b></span>
+              ${F.block ? `<span class="stat">BLOCK <b>${F.block}</b></span>` : ''}
+              <span class="stat dim">DRAW ${F.draw.length} · DISCARD ${F.discard.length}</span>
+            </div>
+            <div class="hand">${hand || '<p class="dim">No cards left in hand.</p>'}</div>
+            <div class="panel">
+              <div class="preview">${
+                pv
+                  ? `Commit: <b>${pv.sc.name}</b> (${pv.sc.base} + ${pv.sc.chips}) x ${F.insight} = <b class="gilt">${pv.total}</b> Pressure${pv.same ? ` <span class="dim">· all ${P.SUIT_GLYPH[F.committed[0].s]}, Resonance if it matches them</span>` : ''}`
+                  : '<span class="dim">Pick up to 5 cards to commit as a hand.</span>'
+              }</div>
+              <div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-a="end">End turn</button>
+              <button type="button" class="btn" data-a="lock" ${F.lockedThisTurn ? 'disabled' : ''}>Lock a read</button></div>
+            </div>
+            <div class="panel log" style="margin-top:14px">${F.log.slice(0, 60).map((l) => `<div class="${l.cls}">${esc(l.t)}</div>`).join('')}</div>
+          </div>
+          <div class="panel">
+            <div class="label">Dossier</div><h3>${esc(f.short)}</h3>
+            <div class="drow"><span class="label">Out or in · E or I</span>Showed a tell ${F.ev.tellsShown} of ${F.ev.turns} turns.<small>E show a tell every turn and press more. I hide and guard.</small></div>
+            <div class="drow"><span class="label">Facts or hunches · S or N</span>Tells that matched what they did: <span class="teal">${F.ev.honest}</span>, that lied: <span class="crimson">${F.ev.falseT}</span>.<small>S tells are honest. N often are not.</small></div>
+            <div class="drow"><span class="label">Head or heart · T or F</span>Reacted to Needle or Kind Word ${F.ev.reacted} of ${F.ev.reactTried}.<small>F feel your words. T do not.</small></div>
+            <div class="drow"><span class="label">Plan or play · J or P</span><span class="hist">${F.ev.history.length ? F.ev.history.join(' ') : 'nothing yet'}</span><small>J repeat a pattern of three. P are random.</small></div>
+            <div class="drow"><span class="label">Resonance</span>${resSeen.length ? resSeen.map(([s, ok]) => `${P.SUIT_GLYPH[s]} ${ok ? '<span class="teal">yes</span>' : 'no'}`).join(' · ') : 'Try a one-suit hand.'}<small>♠ NT, ♥ NF, ♦ SJ, ♣ SP.</small></div>
+            <div class="drow"><span class="label">Core</span>${F.viceUsed ? `<b>${P.CORES[f.core].move}</b>` : 'Not cracked yet.'}${F.ev.lines.length ? `<small>Said: ${F.ev.lines.slice(0, 3).map((l) => `"${esc(l)}"`).join(' ')}</small>` : ''}</div>
+            ${F.locks.length ? `<div class="drow"><span class="label">Your locks</span>${F.locks.map((l) => `${esc(l.guess)}: ${l.right}/4, core ${l.coreRight ? 'right' : 'wrong'}`).join('<br>')}</div>` : ''}
+          </div></div>`;
+        }
+        function renderResult() {
+          const F = S.F, f = F.foe;
+          const H = {
+            understood: ['Understood', `You named ${f.short} exactly.`, ''],
+            broken: ['Broken', `${f.short} has no Composure left.`, ''],
+            lost: ['You lost yourself', `${f.short} wore you down to nothing.`, 'red'],
+          }[F.over];
+          app.innerHTML = `${top()}<div class="panel result-card">
+            <span class="stamp ${H[2]}">${H[0].toUpperCase()}</span>
+            <h1 style="margin-top:14px">${esc(f.name)}</h1>
+            <p style="font-size:22px">${H[1]}</p>
+            <div class="label" style="margin-top:12px">Who they were</div>
+            <h2>${P.code(f.letters)} · ${esc(P.tradeOf(f.letters))}</h2>
+            <p style="font-size:20px">${P.coreLabel(f.core)}: wants ${P.CORES[f.core].want}, fears ${P.CORES[f.core].fear}. Vice: ${P.CORES[f.core].move}.</p>
+            <button type="button" class="btn primary" data-a="continue">${S.lost || S.idx + 1 >= S.foes.length ? 'Face the mirror' : 'Continue'}</button>
+          </div>`;
+        }
+        function renderRest() {
+          app.innerHTML = `${top()}<div class="panel result-card">
+            <div class="label">Between tables</div><h1>A quiet corner</h1>
+            <p class="dim">Self ${S.self}/${CFG.self} · deck ${S.deck.length} cards. Pick one.</p>
+            <div class="choices">
+              <div class="panel choice"><h3>Rest</h3><p>Heal ${Math.min(CFG.heal, CFG.self - S.self)} Self.</p><button type="button" class="btn primary" data-a="heal">Rest</button></div>
+              <div class="panel choice"><h3>Take a card</h3><div class="row">${S.offer
+                .map((c, i) => `<button type="button" class="btn" data-a="add" data-i="${i}" style="padding:4px">${P.cardHtml(c)}<small>${SKILL[c.s].name}</small></button>`)
+                .join('')}</div></div>
+              <div class="panel choice"><h3>Cut a card</h3><div class="row">${S.deck
+                .map((c, i) => `<button type="button" class="btn small" data-a="remove" data-i="${i}">${P.cardTxt(c)}</button>`)
+                .join('')}</div></div>
+            </div></div>`;
+        }
+
+        app.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-a]');
+          if (!b || b.disabled) return;
+          const a = b.dataset.a;
+          const i = b.dataset.i != null ? +b.dataset.i : -1;
+          if (a === 'begin') {
+            S.F = newFight(S.foes[0], 0);
+            S.screen = 'fight';
+            startTurn();
+          } else if (a === 'call') {
+            S.F.call = S.F.call === b.dataset.x ? null : b.dataset.x;
+            render();
+          } else if (a === 'cast') cast(i);
+          else if (a === 'commit') toggleCommit(i);
+          else if (a === 'end') endTurn();
+          else if (a === 'lock') openLock();
+          else if (a === 'continue') afterResult();
+          else if (a === 'heal') {
+            S.self = Math.min(CFG.self, S.self + CFG.heal);
+            S.jack.rest.push('heal');
+            nextFight();
+          } else if (a === 'add') {
+            S.deck.push(S.offer[i]);
+            S.jack.rest.push('add');
+            nextFight();
+          } else if (a === 'remove') {
+            S.deck.splice(i, 1);
+            S.jack.rest.push('remove');
+            nextFight();
+          }
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>

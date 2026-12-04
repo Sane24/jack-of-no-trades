@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hold'em · Jack of No Trades prototype</title>
+    <link rel="stylesheet" href="./common.css" />
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        gap: 18px;
+        align-items: start;
+      }
+      .felt {
+        background: radial-gradient(ellipse at 50% 45%, #17564a 0%, var(--felt) 55%, #082320 100%);
+        border: 3px solid #5b3a1c;
+        box-shadow:
+          inset 0 0 40px rgba(0, 0, 0, 0.5),
+          0 0 0 6px #2a1209;
+        border-radius: 160px;
+        padding: 22px 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        min-height: 520px;
+        justify-content: space-between;
+      }
+      .seat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        text-align: center;
+      }
+      .seat-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .seat .name {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .stack {
+        font-family: 'Courier Prime', monospace;
+        font-weight: 700;
+        color: var(--gilt);
+        font-size: 18px;
+      }
+      .cards {
+        display: flex;
+        gap: 6px;
+        min-height: 90px;
+      }
+      .tell {
+        font-style: italic;
+        color: #e7d79f;
+        min-height: 24px;
+        font-size: 18px;
+      }
+      .tell .label {
+        font-style: normal;
+        margin-left: 6px;
+      }
+      .say {
+        min-height: 22px;
+        font-size: 17px;
+        color: var(--bone);
+      }
+      .chip {
+        font-family: 'Courier Prime', monospace;
+        font-size: 14px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid var(--gilt-dim);
+        border-radius: 999px;
+        padding: 1px 10px;
+        min-height: 22px;
+        display: inline-block;
+      }
+      .chip:empty {
+        visibility: hidden;
+      }
+      .center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .board {
+        display: flex;
+        gap: 6px;
+      }
+      .pot {
+        font-family: 'Courier Prime', monospace;
+        font-size: 16px;
+        color: var(--bone);
+      }
+      .tiltbadge {
+        background: #f0a35a;
+        color: var(--ink);
+        font-family: 'Courier Prime', monospace;
+        font-weight: 700;
+        font-size: 13px;
+        padding: 2px 10px;
+        border-radius: 4px;
+        letter-spacing: 0.1em;
+      }
+      .actions {
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .actions .status {
+        font-size: 20px;
+        min-height: 28px;
+      }
+      .dossier h3 {
+        margin-bottom: 6px;
+      }
+      .drow {
+        border-top: 1px solid rgba(201, 162, 78, 0.2);
+        padding: 8px 0;
+        font-size: 17px;
+      }
+      .drow .label {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .drow small {
+        display: block;
+        color: var(--bone-dim);
+        font-size: 14px;
+        font-style: italic;
+      }
+      .result-card {
+        max-width: 820px;
+        margin: 20px auto;
+      }
+      .stamp {
+        display: inline-block;
+        border: 3px solid var(--teal);
+        color: var(--teal);
+        font: 700 22px 'Courier Prime', monospace;
+        padding: 4px 14px;
+        transform: rotate(-4deg);
+        letter-spacing: 0.12em;
+      }
+      .stamp.red {
+        border-color: var(--crimson);
+        color: var(--crimson);
+      }
+      @media (max-width: 1000px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="app"></div>
+    <script src="./common.js"></script>
+    <script>
+      (function () {
+        'use strict';
+        const P = window.JNT;
+        const CFG = { stack: 150, sb: 5, bb: 10, hands: 12, lockCost: 25, foeIters: 220, jackIters: 160, delay: 750 };
+        const seed = P.seedFromUrl();
+        const R = P.rng(seed);
+        const RE = P.rng(seed ^ 0x5bd1e995); // equity sampling, kept apart from the game's dice
+        const app = document.getElementById('app');
+        const esc = P.esc;
+
+        // ---------- hand strength ----------
+        const CAT = ['High card', 'Pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
+        const B = [759375, 50625, 3375, 225, 15, 1];
+        function enc(cat, ks) {
+          let v = cat * B[0];
+          for (let i = 0; i < ks.length && i < 5; i++) v += (ks[i] || 0) * B[i + 1];
+          return v;
+        }
+        function straightHigh(has) {
+          for (let h = 14; h >= 5; h--) {
+            let ok = true;
+            for (let k = 0; k < 5; k++) {
+              const r = h - k === 1 ? 14 : h - k;
+              if (!has[r]) {
+                ok = false;
+                break;
+              }
+            }
+            if (ok) return h;
+          }
+          return 0;
+        }
+        function evalHand(cs) {
+          const cnt = new Array(15).fill(0);
+          const sc = [0, 0, 0, 0];
+          for (const c of cs) {
+            cnt[c.r]++;
+            sc[c.s]++;
+          }
+          let fs = -1;
+          for (let s = 0; s < 4; s++) if (sc[s] >= 5) fs = s;
+          if (fs >= 0) {
+            const fh = new Array(15).fill(false);
+            for (const c of cs) if (c.s === fs) fh[c.r] = true;
+            const sf = straightHigh(fh);
+            if (sf) return enc(8, [sf]);
+          }
+          const quads = [], trips = [], pairs = [], desc = [];
+          for (let r = 14; r >= 2; r--) {
+            if (cnt[r]) desc.push(r);
+            if (cnt[r] === 4) quads.push(r);
+            else if (cnt[r] === 3) trips.push(r);
+            else if (cnt[r] === 2) pairs.push(r);
+          }
+          if (quads.length) return enc(7, [quads[0], desc.find((r) => r !== quads[0])]);
+          if (trips.length && (trips.length > 1 || pairs.length))
+            return enc(6, [trips[0], trips.length > 1 ? Math.max(trips[1], pairs[0] || 0) : pairs[0]]);
+          if (fs >= 0)
+            return enc(5, cs.filter((c) => c.s === fs).map((c) => c.r).sort((a, b) => b - a).slice(0, 5));
+          const st = straightHigh(cnt.map((n) => n > 0));
+          if (st) return enc(4, [st]);
+          if (trips.length) return enc(3, [trips[0], ...desc.filter((r) => r !== trips[0]).slice(0, 2)]);
+          if (pairs.length >= 2) return enc(2, [pairs[0], pairs[1], desc.find((r) => r !== pairs[0] && r !== pairs[1])]);
+          if (pairs.length) return enc(1, [pairs[0], ...desc.filter((r) => r !== pairs[0]).slice(0, 3)]);
+          return enc(0, desc.slice(0, 5));
+        }
+        const catOf = (score) => Math.floor(score / B[0]);
+        function equity(hole, board, iters) {
+          const known = new Set(hole.concat(board).map((c) => c.r * 4 + c.s));
+          const rest = [];
+          for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) if (!known.has(r * 4 + s)) rest.push({ r, s });
+          const need = 2 + (5 - board.length);
+          let score = 0;
+          for (let i = 0; i < iters; i++) {
+            for (let k = 0; k < need; k++) {
+              const j = k + Math.floor(RE() * (rest.length - k));
+              const t = rest[k];
+              rest[k] = rest[j];
+              rest[j] = t;
+            }
+            const b = board.concat(rest.slice(2, need));
+            const a = evalHand(hole.concat(b));
+            const o = evalHand([rest[0], rest[1]].concat(b));
+            score += a > o ? 1 : a === o ? 0.5 : 0;
+          }
+          return score / iters;
+        }
+        function makeDeck() {
+          const d = [];
+          for (let s = 0; s < 4; s++) for (let r = 2; r <= 14; r++) d.push({ r, s });
+          return d;
+        }
+
+        // ---------- words ----------
+        const TELLS = {
+          strong: ['sits back, easy.', 'stacks their chips into a neat tower.', 'holds your gaze a beat too long.', 'barely glances at the board.'],
+          weak: ['touches their collar.', 'glances down at their chips.', 'looks away from you.', 'takes a quick sip of their drink.'],
+        };
+        const NEEDLES = ['Is that a tremble I see?', 'You play like you are apologizing.', 'Bold. Wrong, but bold.'];
+        const WARMS = ['Good hand earlier. Really.', 'Glad you sat down tonight.', 'You read people well, you know.'];
+        const STREET = ['Preflop', 'Flop', 'Turn', 'River'];
+        const SIZES = { third: 1 / 3, twothirds: 2 / 3, pot: 1 };
+        const SIZE_LABEL = { third: '1/3 pot', twothirds: '2/3 pot', pot: 'Pot', allin: 'All in' };
+
+        // ---------- state ----------
+        const S = {
+          screen: 'intro',
+          idx: 0,
+          foes: P.rollSitters(R, 3),
+          m: null,
+          jack: {
+            hands: 0, acts: 0, raises: 0, calls: 0, checks: 0, folds: 0, talks: 0, needles: 0, warms: 0,
+            bluffs: 0, value: 0, goodOdds: 0, badOdds: 0, allins: 0, bigFolds: 0,
+            sizes: { third: 0, twothirds: 0, pot: 0, allin: 0 }, locks: 0, rightLocks: 0,
+          },
+          why: new Array(10).fill(0),
+          whyNotes: [],
+          asked: new Set(),
+          results: [],
+        };
+        const other = (p) => (p === 'jack' ? 'foe' : 'jack');
+        const stk = (p) => (p === 'jack' ? S.m.js : S.m.fs);
+        function addStk(p, n) {
+          if (p === 'jack') S.m.js += n;
+          else S.m.fs += n;
+        }
+        const who = (p) => (p === 'jack' ? 'You' : S.m.foe.short);
+        function logL(t, cls) {
+          S.m.log.unshift({ t, cls: cls || '' });
+        }
+
+        function newMatch(foe) {
+          return {
+            foe, js: CFG.stack, fs: CFG.stack, handNo: 0, button: R.chance(0.5) ? 'jack' : 'foe', h: null,
+            known: [false, false, false, false], locks: [], tilt: null, lossStreak: 0,
+            guess: { letters: [null, null, null, null], core: null },
+            ev: { hands: 0, talked: 0, acts: 0, raises: 0, tellsShown: 0, tellsHonest: 0, tellsFalse: 0, talkTried: 0, talkReacted: 0, sizes: [], suits: [], lines: [], tilts: [] },
+            moments: [], over: null, log: [],
+          };
+        }
+        function dealLean(deck, foe) {
+          const suit = P.TEMPER_SUIT[P.temperOf(foe.letters)];
+          if (R.chance(0.4)) {
+            const i = deck.findIndex((c) => c.s === suit);
+            if (i >= 0) return deck.splice(i, 1)[0];
+          }
+          return deck.pop();
+        }
+        function put(p, amt) {
+          const h = S.m.h;
+          amt = Math.max(0, Math.min(amt, stk(p)));
+          addStk(p, -amt);
+          h.bet[p] += amt;
+          h.inv[p] += amt;
+          return amt;
+        }
+
+        // ---------- the hand ----------
+        function startHand() {
+          const m = S.m;
+          if (m.tilt && m.tilt.left <= 0) {
+            logL(`${m.foe.short} settles down.`);
+            m.tilt = null;
+          }
+          m.handNo++;
+          m.button = other(m.button);
+          const deck = R.shuffle(makeDeck());
+          const h = {
+            id: Math.random(), deck, jh: [], fh: [], board: [], pot: 0, bet: { jack: 0, foe: 0 }, inv: { jack: 0, foe: 0 },
+            street: 0, toAct: null, acted: { jack: false, foe: false }, raises: 0, tells: [], foeTell: null, foeSaid: null,
+            talked: false, rattled: false, softened: false, jackBluff: false, jackPushed: false, jackBig: false, jackReraise: false,
+            over: false, result: null, showFoe: false,
+          };
+          m.h = h;
+          h.jh = [deck.pop(), deck.pop()];
+          h.fh = [dealLean(deck, m.foe), dealLean(deck, m.foe)];
+          const sbP = m.button;
+          put(sbP, CFG.sb);
+          put(other(sbP), CFG.bb);
+          h.toAct = sbP;
+          S.jack.hands++;
+          m.ev.hands++;
+          logL(`Hand ${m.handNo}. ${who(sbP)} on the button.`, 'big');
+          const f = m.foe;
+          if (R.chance(f.letters[0] === 'E' ? 0.7 : 0.2)) {
+            const line = R.chance(0.65) ? R.pick(P.TALK[f.core]) : R.pick(P.TALK.generic);
+            h.foeSaid = line;
+            m.ev.talked++;
+            m.ev.lines.unshift(line);
+            logL(`${f.short}: "${line}"`, 'say');
+          }
+          proceed();
+        }
+
+        function roundDone() {
+          const h = S.m.h;
+          const jb = h.bet.jack, fb = h.bet.foe;
+          const jIn = stk('jack') === 0, fIn = stk('foe') === 0;
+          if (jb !== fb) return jb < fb ? jIn : fIn;
+          return (h.acted.jack || jIn) && (h.acted.foe || fIn);
+        }
+
+        function proceed(guard) {
+          const h = S.m.h;
+          if (h.over) return render();
+          if (roundDone()) return nextStreet();
+          const p = h.toAct;
+          if (stk(p) === 0 && (guard || 0) < 3) {
+            h.acted[p] = true;
+            h.toAct = other(p);
+            return proceed((guard || 0) + 1);
+          }
+          render();
+          if (p === 'foe') {
+            const id = h.id;
+            setTimeout(() => {
+              const hh = S.m && S.m.h;
+              if (hh && hh.id === id && !hh.over && hh.toAct === 'foe') foeAct();
+            }, CFG.delay);
+          }
+        }
+
+        function refund() {
+          const h = S.m.h;
+          const d = h.bet.jack - h.bet.foe;
+          if (d > 0 && stk('foe') === 0) {
+            h.bet.jack -= d;
+            h.inv.jack -= d;
+            S.m.js += d;
+          } else if (d < 0 && stk('jack') === 0) {
+            h.bet.foe += d;
+            h.inv.foe += d;
+            S.m.fs -= d;
+          }
+        }
+
+        function nextStreet() {
+          const h = S.m.h;
+          refund();
+          h.pot += h.bet.jack + h.bet.foe;
+          h.bet = { jack: 0, foe: 0 };
+          h.acted = { jack: false, foe: false };
+          if (h.street === 3) return showdown();
+          h.street++;
+          if (h.street === 1) h.board.push(h.deck.pop(), h.deck.pop(), h.deck.pop());
+          else h.board.push(h.deck.pop());
+          logL(`${STREET[h.street]}: ${h.board.map(P.cardTxt).join(' ')}`);
+          h.foeTell = null;
+          if (stk('jack') === 0 || stk('foe') === 0) {
+            render();
+            const id = h.id;
+            setTimeout(() => {
+              if (S.m && S.m.h && S.m.h.id === id && !S.m.h.over) nextStreet();
+            }, 900);
+            return;
+          }
+          h.toAct = other(S.m.button);
+          proceed();
+        }
+
+        function showdown() {
+          const m = S.m, h = m.h, f = m.foe;
+          h.showFoe = true;
+          const js = evalHand(h.jh.concat(h.board));
+          const fsc = evalHand(h.fh.concat(h.board));
+          logL(`Showdown. You: ${CAT[catOf(js)]}. ${f.short}: ${CAT[catOf(fsc)]} (${h.fh.map(P.cardTxt).join(' ')}).`);
+          let honest = 0, falseT = 0;
+          for (const t of h.tells) {
+            if (t.shown === t.real) honest++;
+            else falseT++;
+          }
+          m.ev.tellsHonest += honest;
+          m.ev.tellsFalse += falseT;
+          if (honest + falseT) logL(`Their tells this hand: ${honest} honest, ${falseT} false.`, 'tell');
+          m.ev.suits.push(...h.fh.map((c) => c.s));
+          endHand(js > fsc ? 'jack' : fsc > js ? 'foe' : 'split', 'showdown');
+        }
+
+        function endHand(winner, how, folder) {
+          const m = S.m, h = m.h;
+          const total = h.pot + h.bet.jack + h.bet.foe;
+          if (winner === 'split') {
+            const half = Math.floor(total / 2);
+            m.js += half;
+            m.fs += total - half;
+            logL(`Split pot, ${total}.`);
+          } else {
+            addStk(winner, total);
+            logL(`${who(winner)} ${winner === 'jack' ? 'win' : 'wins'} ${total}.`, winner === 'jack' ? 'good' : 'bad');
+          }
+          h.pot = 0;
+          h.bet = { jack: 0, foe: 0 };
+          h.over = true;
+          h.result = { winner, how, total };
+          if (m.tilt) m.tilt.left--;
+          if (how === 'showdown' && winner === 'jack') revealLetter();
+          if (winner === 'jack') m.lossStreak++;
+          else m.lossStreak = 0;
+          if (how === 'fold' && folder === 'jack' && h.inv.jack >= 25) {
+            S.jack.bigFolds++;
+            m.moments.push('bigfold');
+          }
+          if (how === 'fold' && folder === 'foe' && h.jackBluff) m.moments.push('bluff');
+          checkTilt(winner, how, folder, total);
+          if (m.fs <= 0) return endMatch('broken');
+          if (m.js <= 0) return endMatch('busted');
+          if (m.handNo >= CFG.hands) return endMatch(m.js >= m.fs ? 'time-win' : 'time-loss');
+          render();
+        }
+
+        function revealLetter() {
+          const m = S.m;
+          const hidden = [0, 1, 2, 3].filter((i) => !m.known[i]);
+          if (!hidden.length) return;
+          const i = R.pick(hidden);
+          m.known[i] = true;
+          logL(`You saw them lose up close. ${P.AXES[i].name}: ${m.foe.letters[i]}.`, 'good');
+        }
+
+        function checkTilt(winner, how, folder, total) {
+          const m = S.m, h = m.h, c = m.foe.core;
+          if (m.tilt) return;
+          let why = null;
+          if (c === 1 && how === 'showdown' && winner === 'jack') why = 'after losing a showdown';
+          if (c === 3 && how === 'fold' && folder === 'foe' && h.jackPushed) why = 'after folding to your bet';
+          if (c === 4 && winner === 'jack' && total >= 60) why = 'after you took a big pot';
+          if (c === 5 && winner === 'jack' && h.inv.foe >= 40) why = 'after losing a lot in one hand';
+          if (c === 6 && h.jackBig) why = 'after you bet big at them';
+          if (c === 7 && m.lossStreak >= 3) why = 'after three hands with nothing';
+          if (c === 8 && h.jackReraise) why = 'after you raised over them';
+          if (c === 9 && h.raises >= 2) why = 'after a raising war';
+          if (why) setTilt(c, why);
+        }
+        function setTilt(c, why) {
+          const m = S.m;
+          m.tilt = { core: c, left: 2 };
+          m.ev.tilts.push({ move: P.CORES[c].move, why });
+          logL(`${m.foe.short} tilts: ${P.CORES[c].move.toUpperCase()}. "${P.TILT_LINE[c]}"`, 'tilt');
+        }
+
+        // ---------- the sitter's play ----------
+        function foeAct() {
+          const m = S.m, h = m.h, f = m.foe, L = f.letters;
+          const toCall = h.bet.jack - h.bet.foe;
+          const potNow = h.pot + h.bet.jack + h.bet.foe;
+          const odds = toCall > 0 ? toCall / (potNow + toCall) : 0;
+          const e = equity(h.fh, h.board, CFG.foeIters);
+          let raiseT = L[0] === 'E' ? 0.6 : 0.68;
+          let bluff = L[1] === 'N' ? 0.18 : 0.05;
+          let slack = 0, sizeMul = 1;
+          if (h.rattled) {
+            slack += 0.15;
+            bluff += 0.05;
+          }
+          if (h.softened) {
+            bluff = 0;
+            raiseT += 0.08;
+          }
+          switch (m.tilt && m.tilt.core) {
+            case 1: raiseT -= 0.2; bluff += 0.3; break;
+            case 2: slack += 0.25; break;
+            case 3: raiseT -= 0.15; bluff += 0.2; break;
+            case 4: slack += 0.2; break;
+            case 5: raiseT += 0.15; slack -= 0.15; bluff = 0; break;
+            case 6: slack -= 0.25; bluff = 0; raiseT += 0.1; break;
+            case 7: slack += 0.2; bluff += 0.25; break;
+            case 8: raiseT -= 0.2; bluff += 0.25; sizeMul = 1.5; break;
+            case 9: raiseT = 2; bluff = 0; slack += 0.1; break;
+          }
+          const maxTo = Math.min(h.bet.foe + m.fs, h.bet.jack + m.js);
+          const canRaise = maxTo > h.bet.jack && m.js > 0;
+          let kind;
+          if (toCall === 0) kind = canRaise && (e > raiseT || R.chance(bluff)) ? 'raise' : 'check';
+          else if (canRaise && e > raiseT + 0.1) kind = 'raise';
+          else if (canRaise && R.chance(bluff * 0.5)) kind = 'raise';
+          else kind = e + slack >= odds + 0.03 ? 'call' : 'fold';
+
+          maybeTell(e);
+          m.ev.acts++;
+          if (kind === 'fold') {
+            logL(`${f.short} folds.`);
+            h.acted.foe = true;
+            return endHand('jack', 'fold', 'foe');
+          }
+          if (kind === 'check') logL(`${f.short} checks.`);
+          if (kind === 'call') logL(`${f.short} calls ${put('foe', toCall)}.`);
+          if (kind === 'raise') {
+            const frac = (L[3] === 'J' ? 0.66 : R.pick([0.33, 0.5, 0.75, 1, 1.4])) * sizeMul;
+            const add = Math.max(CFG.bb, Math.round((frac * (potNow + toCall)) / 5) * 5);
+            const to = Math.min(maxTo, h.bet.jack + add);
+            if (to < maxTo) m.ev.sizes.push(Math.round(frac * 100));
+            put('foe', to - h.bet.foe);
+            h.raises++;
+            h.acted.jack = false;
+            m.ev.raises++;
+            const allin = m.fs === 0;
+            logL(`${f.short} ${toCall > 0 ? 'raises to' : 'bets'} ${to}${allin ? ', all in' : ''}.`);
+          }
+          h.acted.foe = true;
+          h.toAct = 'jack';
+          proceed();
+        }
+
+        function maybeTell(e) {
+          const m = S.m, h = m.h, f = m.foe, L = f.letters;
+          if (!R.chance(L[0] === 'E' ? 0.85 : 0.45)) {
+            h.foeTell = { text: `${f.short} gives nothing away.`, shown: null };
+            return;
+          }
+          const real = e > 0.55 ? 'strong' : 'weak';
+          const honest = R.chance(L[1] === 'S' ? 0.85 : 0.4);
+          const shown = honest ? real : real === 'strong' ? 'weak' : 'strong';
+          const text = `${f.short} ${R.pick(TELLS[shown])}`;
+          h.tells.push({ real, shown });
+          h.foeTell = { text, shown };
+          m.ev.tellsShown++;
+          logL(`  ${text} (looks ${shown})`, 'tell');
+        }
+
+        // ---------- your play ----------
+        function raiseTo(p, size) {
+          const h = S.m.h, o = other(p);
+          const toCall = h.bet[o] - h.bet[p];
+          const potNow = h.pot + h.bet.jack + h.bet.foe;
+          const maxTo = Math.min(h.bet[p] + stk(p), h.bet[o] + stk(o));
+          if (size === 'allin') return maxTo;
+          const add = Math.max(CFG.bb, Math.round((SIZES[size] * (potNow + toCall)) / 5) * 5);
+          return Math.min(maxTo, h.bet[o] + add);
+        }
+        function canRaise(p) {
+          const h = S.m.h, o = other(p);
+          return Math.min(h.bet[p] + stk(p), h.bet[o] + stk(o)) > h.bet[o];
+        }
+
+        function jackAct(kind, size) {
+          const m = S.m, h = m.h, J = S.jack;
+          if (!h || h.over || h.toAct !== 'jack') return;
+          const toCall = h.bet.foe - h.bet.jack;
+          const potNow = h.pot + h.bet.jack + h.bet.foe;
+          const eq = equity(h.jh, h.board, CFG.jackIters);
+          const odds = toCall > 0 ? toCall / (potNow + toCall) : 0;
+          J.acts++;
+          if (kind === 'fold') {
+            J.folds++;
+            if (eq >= odds + 0.12) J.badOdds++;
+            else if (eq < odds) J.goodOdds++;
+            logL('You fold.', 'you');
+            h.acted.jack = true;
+            return endHand('foe', 'fold', 'jack');
+          }
+          if (kind === 'check') {
+            J.checks++;
+            logL('You check.', 'you');
+          }
+          if (kind === 'call') {
+            J.calls++;
+            if (eq >= odds - 0.03) J.goodOdds++;
+            else if (eq < odds - 0.08) {
+              J.badOdds++;
+              if (toCall >= potNow * 0.5) m.moments.push('call');
+            }
+            logL(`You call ${put('jack', toCall)}.`, 'you');
+          }
+          if (kind === 'raise') {
+            const to = raiseTo('jack', size);
+            const allin = to >= h.bet.jack + m.js;
+            const sz = allin ? 'allin' : size;
+            J.raises++;
+            J.sizes[sz]++;
+            if (allin) {
+              J.allins++;
+              m.moments.push('allin');
+            }
+            if (eq < 0.38) {
+              J.bluffs++;
+              h.jackBluff = true;
+            } else if (eq > 0.6) J.value++;
+            if (toCall > 0) h.jackReraise = true;
+            h.jackPushed = true;
+            if (allin || to - h.bet.foe >= potNow * 0.9) h.jackBig = true;
+            put('jack', to - h.bet.jack);
+            h.raises++;
+            h.acted.foe = false;
+            logL(`You ${toCall > 0 ? 'raise to' : 'bet'} ${to}${allin ? ', all in' : ''}.`, 'you');
+          }
+          h.acted.jack = true;
+          h.toAct = 'foe';
+          proceed();
+        }
+
+        function jackTalk(kind) {
+          const m = S.m, h = m.h, f = m.foe;
+          if (!h || h.over || h.talked || h.toAct !== 'jack') return;
+          h.talked = true;
+          S.jack.talks++;
+          if (kind === 'needle') S.jack.needles++;
+          else S.jack.warms++;
+          m.moments.push(kind);
+          m.ev.talkTried++;
+          logL(`You: "${R.pick(kind === 'needle' ? NEEDLES : WARMS)}"`, 'you');
+          const reacts = R.chance(f.letters[2] === 'F' ? 0.85 : 0.15);
+          if (reacts) {
+            m.ev.talkReacted++;
+            if (kind === 'needle') {
+              h.rattled = true;
+              logL(`${f.short} flushes. That landed.`, 'tell');
+            } else {
+              h.softened = true;
+              logL(`${f.short} softens. "That's kind of you."`, 'tell');
+            }
+          } else logL(`${f.short} barely reacts.`, 'tell');
+          if (kind === 'needle' && f.core === 2 && !m.tilt) setTilt(2, 'after you needled them');
+          render();
+        }
+
+        // ---------- Lock ----------
+        function openLock() {
+          const m = S.m;
+          const draw = () => {
+            const box = P.modal(
+              `<div class="label">Lock a read · ${esc(m.foe.short)}</div><h2>Who are they?</h2>
+               <p class="dim">All 4 letters and the core right: you Understand them and win the match. Anything wrong: you pay ${CFG.lockCost} chips and learn how close you were.</p>
+               ${P.pickerHtml(m.guess)}
+               <div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-lk="go" ${P.guessDone(m.guess) ? '' : 'disabled'}>Lock it</button><button type="button" class="btn" data-lk="x">Not yet</button></div>`,
+            );
+            box.addEventListener('click', (e) => {
+              if (P.pickerClick(e.target, m.guess)) return draw();
+              const b = e.target.closest('[data-lk]');
+              if (!b) return;
+              P.closeModal();
+              if (b.dataset.lk === 'go') doLock();
+            });
+          };
+          draw();
+        }
+        function doLock() {
+          const m = S.m, g = m.guess, f = m.foe;
+          const right = g.letters.filter((l, i) => l === f.letters[i]).length;
+          const coreRight = g.core === f.core;
+          S.jack.locks++;
+          m.moments.push('lock');
+          if (right === 4 && coreRight) {
+            S.jack.rightLocks++;
+            logL(`Understood. ${f.short} is ${P.code(f.letters)}, ${P.coreLabel(f.core)}.`, 'good');
+            return endMatch('understood');
+          }
+          const pay = Math.min(CFG.lockCost, m.js);
+          m.js -= pay;
+          m.fs += pay;
+          m.locks.push({ guess: `${P.code(g.letters)} ${P.coreLabel(g.core)}`, right, coreRight });
+          logL(`Wrong read. ${right} of 4 letters, core ${coreRight ? 'right' : 'wrong'}. You pay ${pay}.`, 'bad');
+          if (m.js <= 0) return endMatch('busted');
+          render();
+        }
+
+        // ---------- match flow ----------
+        function endMatch(how) {
+          const m = S.m;
+          m.over = how;
+          S.results.push({ foe: m.foe, how, won: ['broken', 'understood', 'time-win'].includes(how) });
+          S.screen = 'result';
+          render();
+        }
+        function afterResult() {
+          const m = S.m;
+          const order = ['allin', 'bluff', 'bigfold', 'call', 'lock', 'needle', 'warm'];
+          const kind = order.find((k) => m.moments.includes(k) && !S.asked.has(k)) || 'sit';
+          S.asked.add(kind);
+          P.askWhy(kind, `About your match with ${m.foe.short}.`, (core, text) => {
+            if (core) {
+              S.why[core]++;
+              S.whyNotes.push(`"${text}" (${P.coreLabel(core)})`);
+            }
+            S.idx++;
+            if (S.idx >= S.foes.length) return toMirror();
+            S.m = newMatch(S.foes[S.idx]);
+            S.screen = 'match';
+            startHand();
+          });
+        }
+
+        function toMirror() {
+          S.screen = 'mirror';
+          const J = S.jack;
+          const acts = J.raises + J.calls + J.checks;
+          const aggr = acts ? J.raises / acts : 0;
+          const talkRate = J.hands ? J.talks / J.hands : 0;
+          const ei = P.clamp((aggr - 0.3) * 2.2 + (talkRate - 0.35) * 0.9);
+          const sn = J.raises >= 2 ? P.clamp((0.3 - J.bluffs / J.raises) * 2.4) : 0;
+          const judged = J.goodOdds + J.badOdds;
+          const disc = judged ? J.goodOdds / judged : 0.65;
+          const tf = P.clamp((disc - 0.65) * 2 + (J.needles - J.warms) * 0.15);
+          const sizes = Object.values(J.sizes);
+          const sized = sizes.reduce((a, b) => a + b, 0);
+          const share = sized ? Math.max(...sizes) / sized : 0;
+          const jp = sized >= 3 ? P.clamp((share - 0.55) * 2.4) : 0;
+          const cores = S.why.slice();
+          const coreNotes = S.whyNotes.map((n) => `You said: ${n}`);
+          const nudge = (v, why) => {
+            cores[v] += 0.5;
+            coreNotes.push(`${why} A small lean to ${P.coreLabel(v)}.`);
+          };
+          if (J.allins >= 2) nudge(8, `You went all in ${J.allins} times.`);
+          if (J.bigFolds >= 2) nudge(6, `You let ${J.bigFolds} big pots go.`);
+          if (J.bluffs >= 3) nudge(7, `You bluffed ${J.bluffs} times.`);
+          if (J.locks && J.rightLocks === J.locks) nudge(5, 'You only Locked when you were sure, and were right.');
+          if (J.warms >= 2) nudge(2, `You were warm ${J.warms} times.`);
+          P.showMirror(app, {
+            proto: 'holdem',
+            axes: [
+              { lean: ei, note: `You raised ${J.raises} of ${acts} times and talked in ${J.talks} of ${J.hands} hands.` },
+              { lean: sn, note: `Of your ${J.raises} bets and raises, ${J.bluffs} were bluffs and ${J.value} were strong hands.` },
+              { lean: tf, note: `${J.goodOdds} of your ${judged} calls and folds followed the odds. You needled ${P.times(J.needles)} and were warm ${P.times(J.warms)}.` },
+              { lean: jp, note: sized ? `Your bet sizes: ${Object.entries(J.sizes).filter((x) => x[1]).map((x) => `${SIZE_LABEL[x[0]]} ${x[1]}`).join(', ')}.` : 'You hardly bet, so it cannot see how you plan.' },
+            ],
+            cores,
+            coreNotes,
+            caveat: 'Chips show how you play. They barely show why. The core here leans on your answers to the mirror.',
+          });
+        }
+
+        // ---------- render ----------
+        function render() {
+          if (S.screen === 'intro') return renderIntro();
+          if (S.screen === 'mirror') return;
+          if (S.screen === 'result') return renderResult();
+          renderMatch();
+        }
+        function top() {
+          const m = S.m;
+          return `<div class="topbar"><a href="./index.html">&larr; All prototypes</a><span class="label">Hold'em · sitter ${S.idx + 1} of 3${m ? ` · hand ${m.handNo} of ${CFG.hands}` : ''}</span><span class="label dim">seed ${seed}</span></div>`;
+        }
+        function renderIntro() {
+          app.innerHTML = `${top()}<div class="intro panel">
+            <div class="label">Prototype A</div><h1>Hold'em, heads up</h1>
+            <p class="dim" style="font-size:21px;margin-top:8px">Real Texas hold'em, one sitter at a time. The poker is the fight. Reading them is the way out.</p>
+            <ul>
+              <li>Three sitters. 150 chips each side, blinds 5 and 10, ${CFG.hands} hands per sitter.</li>
+              <li>Win by taking their chips, leading after ${CFG.hands} hands, or naming who they are.</li>
+              <li>Watch them: how much they talk and raise, whether their tells are honest, whether your talk gets to them, how they size bets, what suits they hold.</li>
+              <li>Each showdown you win shows you one of their letters.</li>
+              <li>Between hands you can <b>Lock</b> a read: 4 letters and their core. Right, you Understand them and win at once. Wrong costs ${CFG.lockCost} chips.</li>
+              <li>Once a hand you can talk: needle them, or be warm.</li>
+              <li>The mirror is watching how you play, too.</li>
+            </ul>
+            <button type="button" class="btn primary" data-a="begin">Sit down</button></div>`;
+        }
+        function seatCards(cards, show) {
+          return cards.map((c) => (show ? P.cardHtml(c) : P.cardHtml('back'))).join('');
+        }
+        function renderMatch() {
+          const m = S.m, h = m.h, f = m.foe;
+          const yourTurn = h && !h.over && h.toAct === 'jack';
+          const toCall = h ? h.bet.foe - h.bet.jack : 0;
+          const potTotal = h ? h.pot + h.bet.jack + h.bet.foe : 0;
+          const bestNow = h && h.board.length ? CAT[catOf(evalHand(h.jh.concat(h.board)))] : '';
+          const board = [0, 1, 2, 3, 4].map((i) => P.cardHtml(h && h.board[i])).join('');
+          let actions = '';
+          if (h && h.over) {
+            const r = h.result;
+            actions = `<div class="status">${r.winner === 'jack' ? `<span class="teal">You take ${r.total}.</span>` : r.winner === 'split' ? 'Split pot.' : `<span class="crimson">${esc(f.short)} takes ${r.total}.</span>`}</div>
+              <div class="row"><button type="button" class="btn primary" data-a="next">Next hand</button><button type="button" class="btn" data-a="lock">Lock a read</button></div>`;
+          } else if (yourTurn) {
+            const raiseBtns = canRaise('jack')
+              ? ['third', 'twothirds', 'pot', 'allin']
+                  .map((s) => {
+                    const to = raiseTo('jack', s);
+                    return `<button type="button" class="btn" data-a="raise" data-size="${s}">${s === 'allin' ? 'All in' : `${toCall > 0 ? 'Raise' : 'Bet'} ${SIZE_LABEL[s]}`}<small>to ${to}</small></button>`;
+                  })
+                  .join('')
+              : '';
+            actions = `<div class="status">Your move.${toCall > 0 ? ` <span class="gilt">${toCall} to call.</span>` : ''}</div>
+              <div class="row">
+                ${toCall > 0 ? '<button type="button" class="btn danger" data-a="fold">Fold</button>' : ''}
+                ${toCall > 0 ? `<button type="button" class="btn" data-a="call">Call ${Math.min(toCall, m.js)}</button>` : '<button type="button" class="btn" data-a="check">Check</button>'}
+                ${raiseBtns}
+              </div>
+              <div class="row"><span class="label">Talk once a hand</span>
+                <button type="button" class="btn small" data-a="needle" ${h.talked ? 'disabled' : ''}>Needle them</button>
+                <button type="button" class="btn small" data-a="warm" ${h.talked ? 'disabled' : ''}>Be warm</button></div>`;
+          } else {
+            actions = `<div class="status dim">${esc(f.short)} is thinking...</div>`;
+          }
+          const tell = h && h.foeTell ? `${esc(h.foeTell.text)}${h.foeTell.shown ? `<span class="label">looks ${h.foeTell.shown}</span>` : ''}` : '';
+          app.innerHTML = `${top()}<div class="grid"><div>
+            <div class="felt">
+              <div class="seat">
+                <div class="seat-head"><span class="name">${esc(f.name)}</span>${P.tilesHtml(f.letters, m.known)}<span class="stack">${m.fs}</span></div>
+                ${m.tilt ? `<span class="tiltbadge">TILT · ${P.CORES[m.tilt.core].move.toUpperCase()}</span>` : ''}
+                <div class="cards">${h ? seatCards(h.fh, h.showFoe) : ''}</div>
+                <div class="tell">${tell}</div>
+                <div class="say">${h && h.foeSaid ? `"${esc(h.foeSaid)}"` : ''}</div>
+                <span class="chip">${h && h.bet.foe ? h.bet.foe : ''}</span>
+              </div>
+              <div class="center"><div class="board">${board}</div><div class="pot">Pot ${potTotal}</div></div>
+              <div class="seat">
+                <span class="chip">${h && h.bet.jack ? h.bet.jack : ''}</span>
+                <div class="cards">${h ? seatCards(h.jh, true) : ''}</div>
+                <div class="seat-head"><span class="name">You</span><span class="stack">${m.js}</span>${bestNow ? `<span class="label">${bestNow}</span>` : ''}</div>
+              </div>
+            </div>
+            <div class="actions panel">${actions}</div>
+            <div class="panel log" style="margin-top:14px">${m.log.slice(0, 60).map((l) => `<div class="${l.cls}">${esc(l.t)}</div>`).join('')}</div>
+          </div>${dossier()}</div>`;
+        }
+        function dossier() {
+          const m = S.m, f = m.foe, ev = m.ev;
+          const suitCounts = [0, 0, 0, 0];
+          ev.suits.forEach((s) => suitCounts[s]++);
+          const suits = ev.suits.length
+            ? suitCounts.map((n, s) => `${P.SUIT_GLYPH[s]} ${n}`).join(' &nbsp; ')
+            : 'none seen yet';
+          const canLock = m.h && m.h.over;
+          return `<div class="panel dossier">
+            <div class="label">Dossier</div><h3>${esc(f.name)}</h3>
+            <div class="drow"><span class="label">Out or in · E or I</span>Talked in ${ev.talked} of ${ev.hands} hands. Raised ${ev.raises} of ${ev.acts} moves. Showed a tell ${ev.tellsShown} times.<small>E talk, raise and show more. I keep quiet.</small></div>
+            <div class="drow"><span class="label">Facts or hunches · S or N</span>Tells checked at showdown: <span class="teal">${ev.tellsHonest} honest</span>, <span class="crimson">${ev.tellsFalse} false</span>.<small>S tells are mostly honest. N fake them often.</small></div>
+            <div class="drow"><span class="label">Head or heart · T or F</span>Reacted to your talk ${ev.talkReacted} of ${ev.talkTried} times.<small>F feel your words. T shrug them off.</small></div>
+            <div class="drow"><span class="label">Plan or play · J or P</span>Bet sizes: ${ev.sizes.length ? ev.sizes.map((x) => x + '%').join(' · ') : 'none yet'}<small>J bet the same size every time. P are all over.</small></div>
+            <div class="drow"><span class="label">Suits in their hands</span>${suits}<small>Hands lean to their temperament: ♠ NT, ♥ NF, ♦ SJ, ♣ SP.</small></div>
+            <div class="drow"><span class="label">Core</span>${
+              ev.tilts.length ? ev.tilts.map((t) => `<b>${esc(t.move)}</b> ${esc(t.why)}`).join('<br>') : 'No tilt seen yet.'
+            }${ev.lines.length ? `<small>Said: ${ev.lines.slice(0, 3).map((l) => `"${esc(l)}"`).join(' ')}</small>` : ''}</div>
+            ${m.locks.length ? `<div class="drow"><span class="label">Your locks</span>${m.locks.map((l) => `${esc(l.guess)}: ${l.right}/4, core ${l.coreRight ? 'right' : 'wrong'}`).join('<br>')}</div>` : ''}
+            <button type="button" class="btn primary" data-a="lock" ${canLock ? '' : 'disabled'} style="width:100%;margin-top:6px">Lock a read${canLock ? '' : ' (between hands)'}</button>
+          </div>`;
+        }
+        function renderResult() {
+          const m = S.m, f = m.foe;
+          const H = {
+            understood: ['Understood', `You named ${f.short} exactly.`, ''],
+            broken: ['Broken', `You took every chip ${f.short} had.`, ''],
+            'time-win': ['You lead', `Time. You finish ${m.js} to ${m.fs}.`, ''],
+            'time-loss': ['They lead', `Time. ${f.short} finishes ${m.fs} to your ${m.js}.`, 'red'],
+            busted: ['Bust', `${f.short} took every chip you had.`, 'red'],
+          }[m.over];
+          app.innerHTML = `${top()}<div class="panel result-card">
+            <span class="stamp ${H[2]}">${H[0].toUpperCase()}</span>
+            <h1 style="margin-top:14px">${esc(f.name)}</h1>
+            <p style="font-size:22px">${H[1]}</p>
+            <div class="label" style="margin-top:12px">Who they were</div>
+            <h2>${P.code(f.letters)} · ${esc(P.tradeOf(f.letters))}</h2>
+            <p style="font-size:20px">${P.coreLabel(f.core)}: wants ${P.CORES[f.core].want}, fears ${P.CORES[f.core].fear}. Tilt move: ${P.CORES[f.core].move}.</p>
+            <p class="dim">You saw ${m.known.filter(Boolean).length} letters at showdown${m.ev.tilts.length ? ' and their tilt' : ''}.</p>
+            <button type="button" class="btn primary" data-a="continue">${S.idx + 1 < S.foes.length ? 'Next sitter' : 'Face the mirror'}</button>
+          </div>`;
+        }
+
+        app.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-a]');
+          if (!b || b.disabled) return;
+          const a = b.dataset.a;
+          if (a === 'begin') {
+            S.m = newMatch(S.foes[0]);
+            S.screen = 'match';
+            startHand();
+          } else if (a === 'next') startHand();
+          else if (a === 'lock') openLock();
+          else if (a === 'continue') afterResult();
+          else if (a === 'needle' || a === 'warm') jackTalk(a);
+          else if (a === 'raise') jackAct('raise', b.dataset.size);
+          else jackAct(a);
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>
